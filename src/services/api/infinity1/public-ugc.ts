@@ -1,24 +1,24 @@
 import express from 'express';
 import { HydratedInfinity1ToyboxDocument } from '@/types/mongoose/infinity-1-toybox';
 import { Infinity1Toybox } from '@/models/infinity-1-toybox';
-import { uploadCDNAsset, getCDNFileStream } from '@/util';
+import { getCDNFileStream, uploadCDNAsset } from '@/util';
 import { connection as databaseConnection, getInfinity1ToyboxByID, getInfinity1UGCList } from '@/database';
 import moment from 'moment';
 import accountMiddleware from '@/middleware/account';
 import multipartMiddleware from '@/middleware/multipart';
-import { Readable } from 'node:stream';
-import { ReadStream } from 'node:fs';
+import { Readable } from 'stream';
+import { ReadStream } from 'fs';
 import { LOG_ERROR } from '@/logger';
 
 const router: express.Router = express.Router();
 
 /**
  * [GET]
- * Replacement for: https://api.disney.com/infinity/ugc/v1/wiiu/private/toybox?page=%s&page_size=%s&sort_field=%s&sort_direction=%s
- * Description: Gets all personal toyboxes from the user's collection
+ * Replacement for: https://api.disney.com/infinity/ugc/v1/wiiu/public/toybox?page=%s&page_size=%s&sort_field=%s&sort_direction=%s
+ * Description: Gets toyboxes from all users
  */
 
-router.get('/infinity/ugc/v1/wiiu/private/toybox', accountMiddleware, async (request: express.Request, response: express.Response) => {
+router.get('/v1/ugc/wiiu/public/toybox', accountMiddleware, async (request: express.Request, response: express.Response) => {
     const page = Number(request.query.page);
     const pageSize = Number(request.query.page_size);
     const sortField = request.query.sort_field as string;
@@ -40,7 +40,7 @@ router.get('/infinity/ugc/v1/wiiu/private/toybox', accountMiddleware, async (req
         return response.status(400).send();
     }
 
-    let toyboxes = await getInfinity1UGCList(page, pageSize, request.account!.username, 'Private');
+    let toyboxes = await getInfinity1UGCList(page, pageSize, null, 'Public');
 
     if (!toyboxes) {
         toyboxes = { items: [] };
@@ -51,11 +51,11 @@ router.get('/infinity/ugc/v1/wiiu/private/toybox', accountMiddleware, async (req
 
 /**
  * [POST]
- * Replacement for: https://api.disney.com/infinity/ugc/v1/wiiu/private/toybox
+ * Replacement for: https://api.disney.com/infinity/ugc/v1/wiiu/public/toybox
  * Description: Uploads a toybox to the user's personal toybox collection
  */
 
-router.post('/infinity/ugc/v1/wiiu/private/toybox', accountMiddleware, multipartMiddleware, async (request: express.Request, response: express.Response) => {
+router.post('/v1/ugc/wiiu/public/toybox', accountMiddleware, multipartMiddleware, async (request: express.Request, response: express.Response) => {
     const name = request.body.args.name as string;
     const desc = request.body.args.desc as string;
     const creator = request.body.args.creator as string;
@@ -128,7 +128,7 @@ router.post('/infinity/ugc/v1/wiiu/private/toybox', accountMiddleware, multipart
             compressed_size: compressedSize,
             name: name,
             description: desc,
-            creator: request.account?.swid,
+            creator: request.account?.username,
             zone: zone,
             locale: locale,
             last_updated: moment().unix().toString(),
@@ -147,7 +147,7 @@ router.post('/infinity/ugc/v1/wiiu/private/toybox', accountMiddleware, multipart
         await toybox.save({ session });
         await session.commitTransaction();
     } catch (error) {
-        LOG_ERROR('[POST] /infinity/ugc/v1/wiiu/private/toybox: ' + error);
+        LOG_ERROR('[POST] /v1/ugc/wiiu/public/toybox: ' + error);
 
         await session.abortTransaction();
 
@@ -159,11 +159,11 @@ router.post('/infinity/ugc/v1/wiiu/private/toybox', accountMiddleware, multipart
 
 /**
  * [PUT]
- * Replacement for: https://api.disney.com/infinity/ugc/v1/wiiu/private/toybox
+ * Replacement for: https://api.disney.com/infinity/ugc/v1/wiiu/public/toybox
  * Description: Updates a toybox in a user's personal collection
  */
 
-router.put('/infinity/ugc/v1/wiiu/private/toybox/:id', accountMiddleware, multipartMiddleware, async (request: express.Request, response: express.Response) => {
+router.put('/v1/ugc/wiiu/public/toybox/:id', accountMiddleware, multipartMiddleware, async (request: express.Request, response: express.Response) => {
     const id = request.params.id as string;
 
     const name = request.body.args.name as string;
@@ -263,7 +263,7 @@ router.put('/infinity/ugc/v1/wiiu/private/toybox/:id', accountMiddleware, multip
         await toybox.save({ session });
         await session.commitTransaction();
     } catch (error) {
-        LOG_ERROR(`[PUT] /infinity/ugc/v1/wiiu/private/toybox/${toybox.id}:` + error);
+        LOG_ERROR(`[PUT] /v1/ugc/wiiu/public/toybox/${toybox.id}: ` + error);
 
         await session.abortTransaction();
 
@@ -275,21 +275,17 @@ router.put('/infinity/ugc/v1/wiiu/private/toybox/:id', accountMiddleware, multip
 
 /**
  * [GET]
- * Replacement for: https://api.disney.com/infinity/ugc/v1/wiiu/private/toybox/%s/screenshot
+ * Replacement for: https://api.disney.com/infinity/ugc/v1/wiiu/public/toybox/%s/screenshot
  * Description: Gets the screenshot associated with a private toybox
  */
 
-router.get('/infinity/ugc/v1/wiiu/private/toybox/:id/screenshot', accountMiddleware, async (request: express.Request, response: express.Response) => {
+router.get('/v1/ugc/wiiu/public/toybox/:id/screenshot', accountMiddleware, async (request: express.Request, response: express.Response) => {
     const id = request.params.id as string;
 
     const toybox = await getInfinity1ToyboxByID(id);
 
     if (!toybox) {
         return response.status(204).send();
-    }
-
-    if (toybox.creator != request.account!.username) {
-        return response.status(403).send();
     }
 
     const screenshotStream: Readable | ReadStream | null = await getCDNFileStream(`infinity-1-toyboxes/screenshots/${id}/screenshot.bin`);
@@ -306,21 +302,17 @@ router.get('/infinity/ugc/v1/wiiu/private/toybox/:id/screenshot', accountMiddlew
 
 /**
  * [GET]
- * Replacement for: https://api.disney.com/infinity/ugc/v1/wiiu/private/toybox/%s/object_counts
- * Description: Gets the object counts associated with a toybox
+ * Replacement for: https://api.disney.com/infinity/ugc/v1/wiiu/public/toybox/%s/object_counts
+ * Description: Gets the object counts associated with the toybox
  */
 
-router.get('/infinity/ugc/v1/wiiu/private/toybox/:id/object_counts', accountMiddleware, async (request: express.Request, response: express.Response) => {
+router.get('/infinity/ugc/v1/wiiu/public/toybox/:id/object_counts', accountMiddleware, async (request: express.Request, response: express.Response) => {
     const id = request.params.id as string;
 
     const toybox = await getInfinity1ToyboxByID(id);
 
     if (!toybox) {
         return response.status(204).send();
-    }
-
-    if (toybox.creator != request.account!.username) {
-        return response.status(403).send();
     }
 
     return response.json(toybox.object_counts);
@@ -328,21 +320,17 @@ router.get('/infinity/ugc/v1/wiiu/private/toybox/:id/object_counts', accountMidd
 
 /**
  * [GET]
- * Replacement for: https://api.disney.com/infinity/ugc/v1/wiiu/private/toybox/%s
- * Description: Gets the screenshot associated with a private toybox
+ * Replacement for: https://api.disney.com/infinity/ugc/v1/wiiu/public/toybox/%s
+ * Description: Gets the screenshot associated with a public toybox
  */
 
-router.get('/infinity/ugc/v1/wiiu/private/toybox/:id', accountMiddleware, async (request: express.Request, response: express.Response) => {
+router.get('/v1/ugc/wiiu/public/toybox/:id', accountMiddleware, async (request: express.Request, response: express.Response) => {
     const id = request.params.id as string;
 
     const toybox = await getInfinity1ToyboxByID(id);
 
     if (!toybox) {
         return response.status(204).send();
-    }
-
-    if (toybox.creator != request.account!.username) {
-        return response.status(403).send();
     }
 
     const toyboxStream: Readable | ReadStream | null = await getCDNFileStream(`infinity-1-toyboxes/${toybox.creator}/${id}.bin`);
@@ -354,31 +342,6 @@ router.get('/infinity/ugc/v1/wiiu/private/toybox/:id', accountMiddleware, async 
     response.setHeader('Content-Type', 'application/octet-stream');
 
     toyboxStream.pipe(response);
-});
-
-/**
- * [POST]
- * Replacement for: https://api.disney.com/infinity/ugc/v1/wiiu/private/toybox/%s
- * Description: Deletes a toybox (public or private)
- */
-
-router.delete('/infinity/ugc/v1/wiiu/private/toybox/:id', accountMiddleware, async (request: express.Request, response: express.Response) => {
-    const id = request.params.id as string;
-
-    const toybox = await getInfinity1ToyboxByID(id);
-
-    if (!toybox) {
-        return response.status(204).send();
-    }
-
-    if (toybox.creator != request.account!.username) {
-        return response.status(403).send();
-    }
-
-    toybox.deleteOne();
-    toybox.save();
-
-    return response.status(204).send();
 });
 
 export default router;

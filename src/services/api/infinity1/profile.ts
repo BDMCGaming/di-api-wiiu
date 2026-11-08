@@ -15,7 +15,7 @@ const router: express.Router = express.Router();
  * Description: Gets the user's saved profile from the cloud
  */
 
-router.get('/infinity/profile/v1/wiiu', accountMiddleware, async (request: express.Request, response: express.Response) => {
+router.get('/v1/profiles/wiiu', accountMiddleware, async (request: express.Request, response: express.Response) => {
     const profile: HydratedInfinity1ProfileDocument | null = await getInfinity1ProfileBySWID(request.account!.swid);
 
     if (!profile) {
@@ -40,7 +40,7 @@ router.get('/infinity/profile/v1/wiiu', accountMiddleware, async (request: expre
  * Description: Places the user's saved profile on the cloud.
  */
 
-router.put('/infinity/profile/v1/wiiu', accountMiddleware, async (request: express.Request, response: express.Response) => {
+router.put('/v1/profiles/wiiu', accountMiddleware, async (request: express.Request, response: express.Response) => {
     if (request.header('Content-Encoding') != 'gzip') {
         return response.status(400).send();
     }

@@ -3,16 +3,16 @@ import morgan from 'morgan';
 import { connect as connectDatabase } from './database';
 import { LOG_INFO, LOG_SUCCESS } from './logger';
 
-import wiiuconfig from './services/api/infinity/config/v1/wiiu';
-import tickerv1 from '@/services/api/infinity/feed/v1/wiiu/ticker';
 import authentication from '@/services/api/coregames/did/v1/index';
-import geoiplocale from '@/services/api/capmon/getde';
-import privateugc from '@/services/api/infinity/ugc/v1/wiiu/private/index';
-import publicugc from '@/services/api/infinity/ugc/v1/wiiu/public/index';
-import stubs from '@/services/api/infinity/stubs';
-import profiles from '@/services/api/infinity/profile/v1/wiiu/index';
+import infinity1_profiles from '@/services/api/infinity1/profile';
+import infinity1_config from '@/services/api/infinity1/config';
+import infinity1_ticker from '@/services/api/infinity1/ticker';
+import infinity1_geoip from '@/services/api/infinity1/geoip';
+import infinity1_private_ugc from '@/services/api/infinity1/private-ugc';
+import infinity1_public_ugc from '@/services/api/infinity1/public-ugc';
+import infinity1_stubs from '@/services/api/infinity1/stubs';
 
-import { config } from './config_manager';
+import { config } from '@/config_manager';
 
 const {
     http: { port },
@@ -21,7 +21,7 @@ const app = express();
 const api = express.Router();
 
 // * This is an annoying thing, but the profiles end point needs the raw body. It must be registered before express.json() so that it's own handler can get the raw body
-api.use(profiles);
+api.use(infinity1_profiles);
 
 LOG_INFO('Setting up Middleware');
 app.use(morgan('dev'));
@@ -41,13 +41,13 @@ app.use(
 );
 
 LOG_INFO(`Setting up routes`);
-api.use(wiiuconfig);
-api.use(tickerv1);
+api.use(infinity1_config);
+api.use(infinity1_ticker);
 api.use(authentication);
-api.use(geoiplocale);
-api.use(privateugc);
-api.use(publicugc);
-api.use(stubs);
+api.use(infinity1_geoip);
+api.use(infinity1_private_ugc);
+api.use(infinity1_public_ugc);
+api.use(infinity1_stubs);
 
 app.use(api);
 

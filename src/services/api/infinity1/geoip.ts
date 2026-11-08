@@ -40,7 +40,7 @@ const countryIsoCode = new Map([
 // * This domain is still up actually. The game crashes as a result of a super long header that it sends though.
 // * We are only sending what the game needs and what we need. To match the official response, we would need to forward requests to the domain.
 
-router.get('/capmon/GetDE', async (request: express.Request, response: express.Response) => {
+router.get('/v1/geoip/GetDE', async (request: express.Request, response: express.Response) => {
     const ip = request.ip;
     const geoIPLocation = ip ? IP2LocationManager.lookup(ip) : undefined;
 

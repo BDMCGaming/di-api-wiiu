@@ -12,7 +12,7 @@ const router: express.Router = express.Router();
 
 // TODO - Would it be ideal to do region specific tickers rather tickers being global
 
-router.get('/infinity/feed/v1/wiiu/ticker/:region/:language', async (request: express.Request, response: express.Response) => {
+router.get('/v1/wiiu/ticker/:region/:language', async (request: express.Request, response: express.Response) => {
     if (request.query.page === undefined || request.query.page_size === undefined) {
         response.json({ code: '1', name: 'INPUT.MISSING_DATA.UNKNOWN' });
     }
