@@ -97,22 +97,14 @@ export async function doesUsernameExist(username: string): Promise<boolean> {
 export async function doesEmailExist(username: string): Promise<boolean> {
     verifyConnected();
 
-    let account = await Account.findOne<HydratedAccountDocument>({
-        'emails.parents_email': username,
-    });
-
-    if (account) {
-        return true;
-    }
-
-    account = await Account.findOne<HydratedAccountDocument>({
+    const account = await Account.findOne<HydratedAccountDocument>({
         'emails.user_email': username,
     });
 
     if (account) {
         return true;
     } else {
-        return true;
+        return false;
     }
 }
 

@@ -150,4 +150,6 @@ vite.config.ts.timestamp-*
 
 # Other
 cdn/
-ERRORS.txt
+ERRORS1.txt
+ERRORS2.txt
+ERROR3.txt

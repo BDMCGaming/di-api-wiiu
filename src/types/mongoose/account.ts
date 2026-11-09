@@ -23,6 +23,7 @@ export interface dAccount {
     connections: {
         nintendo: {
             id: string;
+            display_name: string;
         };
     };
 }
