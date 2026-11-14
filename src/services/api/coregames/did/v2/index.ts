@@ -194,7 +194,7 @@ router.post('/coregames/did/v2/authenticate', async (request: express.Request, r
             last_name: account.last_name,
             username: account.username,
             ageBand: ageBand,
-            displayName: account.connections.nintendo.display_name,
+            displayName: account.displayName,
         });
     } else if (grantType === 'password') {
         const username = request.body.username as string;
@@ -202,6 +202,7 @@ router.post('/coregames/did/v2/authenticate', async (request: express.Request, r
         const assertionPlatform = request.body.assertion_platform as string;
         const assertionID = request.body.assertion_id as string;
         const platformToken = request.body.platform_token as string;
+        const assertionDisplayName = request.body.assertion_externalDisplayName;
 
         if (!username) {
             return response.status(400).json({ code: '1', name: 'INPUT.MISSING_DATA.USERNAME' });
@@ -257,6 +258,7 @@ router.post('/coregames/did/v2/authenticate', async (request: express.Request, r
         }
 
         account.connections.nintendo.id = assertionID;
+        account.connections.nintendo.display_name = assertionDisplayName;
 
         account.save();
 
@@ -443,6 +445,7 @@ router.post('/coregames/did/v2/create', async (request: express.Request, respons
             swid: '',
             first_name: firstName,
             username: username,
+            displayName: username,
             password: passwordHash,
             date_of_birth: dateOfBirth,
             email: {

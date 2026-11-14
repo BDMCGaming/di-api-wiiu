@@ -16,6 +16,7 @@ const accountSchema = new Schema<dAccount, accountModel, dAccountMethods>({
         unique: true,
         // TODO - Find character limits in the client
     },
+    displayName: String,
     password: String,
     date_of_birth: String,
     email: {

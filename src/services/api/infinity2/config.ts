@@ -17,7 +17,7 @@ router.get('/v2/config/wiiu', async (request: express.Request, response: express
         url_inf_ticker: `${apiUrl}/v2/ticker/`,
         url_inf_ugc: `${apiUrl}/v2/ugc/wiiu/`,
         url_inf_profile: `${apiUrl}/v2/profile/wiiu/`,
-        url_inf_leaderboards: `${apiUrl}/v2/leaderboards/`,
+        url_inf_leaderboard: `${apiUrl}/v2/leaderboards/`,
         // * I hope they don't mind us using their NATNEG still.
         domain_cg_natneg: 'openspy.net',
         url_cg_friends: `${apiUrl}/coregames/friends/v1/`,

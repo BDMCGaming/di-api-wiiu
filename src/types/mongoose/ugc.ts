@@ -15,11 +15,18 @@ export interface dUGC {
     last_updated: string;
     creation_date: string;
     download_count: number;
-    likes_count: number;
+    likes: string[];
+    characters_needed: number[];
+    abilities_needed: number[];
+    genres: number[];
     has_text_toy: boolean;
-    leaderboard_id: string;
+    leaderboard_info: {
+        leaderboard_id: string;
+        leaderboard_score_unit: number;
+        leaderboard_sort: number;
+    };
     visible_to_friends: boolean;
-    toybox_data: string; 
+    toybox_data: string;
     object_counts: {
         [key: string]: number;
     };

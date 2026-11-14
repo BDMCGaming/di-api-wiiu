@@ -19,12 +19,24 @@ const UGCSchema = new Schema<dUGC, UGCModel, dUGCMethods>({
         type: Number,
         default: 0,
     },
-    likes_count: {
-        type: Number,
-        default: 0,
+    likes: {
+        type: [String],
+    },
+    characters_needed: {
+        type: [Number],
+    },
+    abilities_needed: {
+        type: [Number],
+    },
+    genres: {
+        type: [Number],
     },
     has_text_toy: Boolean,
-    leaderboard_id: String,
+    leaderboard_info: {
+        leaderboard_id: String,
+        leaderboard_score_unit: Number,
+        leaderboard_sort: Number,
+    },
     visible_to_friends: Boolean,
     object_counts: {
         type: Map,
@@ -48,8 +60,7 @@ UGCSchema.method('generateID', async function generateID(): Promise<void> {
 
 UGCSchema.method('generateLeaderboardID', async function generateID(): Promise<void> {
     const id = crypto.randomUUID();
-    this.leaderboard_id = id;
+    this.leaderboard_info.leaderboard_id = id;
 });
-
 
 export const UGC = model<dUGC, UGCModel>('ugc', UGCSchema);
