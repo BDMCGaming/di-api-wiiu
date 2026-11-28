@@ -379,7 +379,7 @@ export async function getInfinity2UGCList(page: number, pageSize: number, swid: 
             LOG_ERROR(`Error while fetching public toyboxes: ${error}`);
             return [0, []];
         }
-    } else if (scope === 'Friend') {
+    } else if (scope === 'Friends') {
         try {
             queryResults = await UGC.find()
                 .skip(pageSize * (page - 1))

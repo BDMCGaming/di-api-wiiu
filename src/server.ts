@@ -22,6 +22,7 @@ import infinity2_ugc from '@/services/api/infinity2/ugc';
 import infinity2_profiles from '@/services/api/infinity2/profiles';
 import infinity2_leaderboards from '@/services/api/infinity2/leaderboards';
 import infinity2_ticker from '@/services/api/infinity2/ticker';
+import infinity2_stubs from '@/services/api/infinity2/stubs';
 
 import { config } from '@/config_manager';
 
@@ -98,6 +99,7 @@ api.use(infinity2_geoip);
 api.use(infinity2_ugc);
 api.use(infinity2_leaderboards);
 api.use(infinity2_ticker);
+api.use(infinity2_stubs);
 
 app.use(api);
 

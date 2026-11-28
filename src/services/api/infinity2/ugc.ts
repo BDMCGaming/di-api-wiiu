@@ -55,8 +55,16 @@ router.get('/v2/ugc/wiiu/private/toybox', accountMiddleware, async (request: exp
     const versionArray = versions.split(',').map((version) => Number(version));
     const typeArray = types.split(',');
 
-    if (request.query.swid) {
-        const [totalCount, items] = await getInfinity2UGCList(page, pageSize, String(request.query.swid), 'Friends', versionArray, typeArray, [], [], []);
+    if (request.query.creators) {
+        const friends = await getFriendSwids(String(request.query.creators));
+
+        const user = (await friends).find((id) => id === request.account!.swid);
+
+        if (user !== request.account!.swid) {
+            return response.status(403).send();
+        }
+
+        const [totalCount, items] = await getInfinity2UGCList(page, pageSize, String(request.query.creators), 'Friends', versionArray, typeArray, [], [], []);
 
         items.sort((a, b) => a.name.localeCompare(b.name));
 
@@ -445,9 +453,9 @@ router.get('/v2/ugc/wiiu/private/toybox/:id/object_counts', accountMiddleware, a
     }
 
     if (toybox.visible_to_friends === true) {
-        const friends = getFriendSwids(toybox._creatorID);
+        const friends = await getFriendSwids(toybox._creatorID);
 
-        const user = (await friends).find((id) => id === request.account!.swid);
+        const user = friends.find((id) => id === request.account!.swid);
 
         if (user !== request.account!.swid) {
             return response.status(403).send();
@@ -485,9 +493,9 @@ router.get('/v2/ugc/wiiu/private/toybox/:id/screenshot', accountMiddleware, asyn
     }
 
     if (toybox.visible_to_friends === true) {
-        const friends = getFriendSwids(toybox._creatorID);
+        const friends = await getFriendSwids(toybox._creatorID);
 
-        const user = (await friends).find((id) => id === request.account!.swid);
+        const user = friends.find((id) => id === request.account!.swid);
 
         if (user !== request.account!.swid) {
             return response.status(403).send();
@@ -531,9 +539,9 @@ router.get('/v2/ugc/wiiu/private/toybox/:id', accountMiddleware, async (request:
     }
 
     if (toybox.visible_to_friends === true) {
-        const friends = getFriendSwids(toybox._creatorID);
+        const friends = await getFriendSwids(toybox._creatorID);
 
-        const user = (await friends).find((id) => id === request.account!.swid);
+        const user = friends.find((id) => id === request.account!.swid);
 
         if (user !== request.account!.swid) {
             return response.status(403).send();
@@ -548,6 +556,9 @@ router.get('/v2/ugc/wiiu/private/toybox/:id', accountMiddleware, async (request:
     if (toybox._creatorID != request.account!.swid) {
         return response.status(403).send();
     }
+
+    toybox.download_count += 1;
+    await toybox.save();
 
     response.setHeader('Content-Type', 'application/octet-stream');
     response.setHeader('Content-Encoding', 'gzip');
@@ -593,6 +604,72 @@ router.get('/v2/ugc/wiiu/public/toybox', accountMiddleware, async (request: expr
     const sortDirection = request.query.sort_direction;
     let versions = String(request.query.versions);
     const types = String(request.query.types);
+    // TODO - Implement filters with the variables below
+    let genres = String(request.query.genres);
+    let character = String(request.query.igps);
+    let ability = String(request.query.abilities);
+
+    if (!page) {
+        return response.status(400).send();
+    }
+
+    if (!pageSize) {
+        return response.status(400).send();
+    }
+
+    if (!sortField) {
+        return response.status(400).send();
+    }
+
+    if (!sortDirection) {
+        return response.status(400).send();
+    }
+
+    if (versions === 'undefined') {
+        // * Assume that this is going down the 'Disney Infinity [1.0]' search path.
+        versions = '1';
+    }
+
+    if (!types) {
+        return response.status(400).send();
+    }
+
+    let versionArray = versions.split(',').map((version) => Number(version));
+    let typeArray = types.split(',');
+
+    let [totalCount, items] = await getInfinity2UGCList(page, pageSize, request.account!.swid, 'Public', versionArray, typeArray, [], [], []);
+
+    switch (sortField) {
+        case 'name':
+            items.sort((a, b) => a.name.localeCompare(b.name));
+            break;
+        case 'likes.count':
+            items.sort((a, b) => b.likes.count - a.likes.count);
+            break;
+        case 'downloads.count':
+            items.sort((a, b) => b.downloads.count - a.downloads.count);
+            break;
+        case 'creation_time':
+            items.sort((a, b) => Number(b.creation_time) - Number(a.creation_time));
+    }
+
+    return response.json({ page_size: pageSize, page_count: 1, total_items: totalCount, items });
+});
+
+/**
+ * [GET]
+ * Replacement for: https://api.disney.com/infinity/ugc/v2/wiiu/public/toybox/trending?page=%s&page_size=%s&sort_field=%s&sort_direction=%s&versions=%s&types=%s&genres=%s&igps=%s&abilities=%s
+ * Description: Gets all public toyboxes with the specified filter
+ */
+
+router.get('/v2/ugc/wiiu/public/toybox/trending', accountMiddleware, async (request: express.Request, response: express.Response) => {
+    const page = Number(request.query.page);
+    const pageSize = Number(request.query.page_size);
+    const sortField = request.query.sort_field;
+    const sortDirection = request.query.sort_direction;
+    let versions = String(request.query.versions);
+    const types = String(request.query.types);
+    // TODO - Implement filters with the variables below
     let genres = String(request.query.genres);
     let character = String(request.query.igps);
     let ability = String(request.query.abilities);
@@ -880,6 +957,9 @@ router.get('/v2/ugc/wiiu/public/toybox/:id', accountMiddleware, async (request: 
         return response.status(204).send();
     }
 
+    toybox.download_count += 1;
+    await toybox.save();
+
     const toyboxStream: Readable | ReadStream | null = await getCDNFileStream(`ugc/${toybox._creatorID}/${id}.bin`);
 
     if (!toyboxStream) {
@@ -890,6 +970,25 @@ router.get('/v2/ugc/wiiu/public/toybox/:id', accountMiddleware, async (request: 
     response.setHeader('Content-Encoding', 'gzip');
 
     toyboxStream.pipe(response);
+});
+
+router.post('/v2/ugc/wiiu/public/toybox/:id/like', accountMiddleware, async (request: express.Request, response: express.Response) => {
+    const id = request.params.id as string;
+
+    const toybox = await getUGCByID(id);
+
+    if (!toybox) {
+        return response.status(204).send();
+    }
+
+    if (toybox.likes.includes(request.account!.swid)) {
+        return response.status(403).send();
+    }
+
+    toybox.likes.push(request.account!.swid);
+    await toybox.save();
+
+    return response.json({ count: toybox.likes.length });
 });
 
 export default router;
