@@ -34,8 +34,8 @@ const UGCSchema = new Schema<dUGC, UGCModel, dUGCMethods>({
     has_text_toy: Boolean,
     leaderboard_info: {
         leaderboard_id: String,
-        leaderboard_score_unit: Number,
-        leaderboard_sort: Number,
+        leaderboard_score_unit: String,
+        leaderboard_sort: String,
     },
     visible_to_friends: Boolean,
     object_counts: {

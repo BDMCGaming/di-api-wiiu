@@ -14,6 +14,8 @@ import { userInfinity1Toybox } from '@/types/common/infinity-1-toybox';
 import { HydratedInfinity1ProfileDocument, Infinity1Profile } from '@/models/infinity-1-profile';
 import { userInfinity2UGC } from '@/types/common/infinity-2-ugc';
 import { FriendEntry, HydratedFriendEntryDocument } from '@/models/friend-entry';
+import { HydratedLeaderboardEntryDocument } from '@/types/mongoose/leaderboard-entry';
+import { LeaderboardEntry } from '@/models/leaderboard-entry';
 
 const connection_string: string = config.mongoose.connection_string;
 
@@ -59,12 +61,20 @@ export async function getAccountByEmail(email: string): Promise<HydratedAccountD
         'email.user_email': email,
     });
 }
-
+// TODO: These two functions will need to be changed if we implement other platforms.
 export async function getAccountByAssertionID(assertionID: string): Promise<HydratedAccountDocument | null> {
     verifyConnected();
 
     return await Account.findOne<HydratedAccountDocument>({
         'connections.nintendo.id': assertionID,
+    });
+}
+
+export async function getAccountByAssertionPlatformName(assertionName: string): Promise<HydratedAccountDocument | null> {
+    verifyConnected();
+
+    return await Account.findOne<HydratedAccountDocument>({
+        'connections.nintendo.display_name': assertionName,
     });
 }
 
@@ -132,7 +142,7 @@ export async function getFriendSwids(swid: string): Promise<string[]> {
     return friendArray;
 }
 
-export async function getTickerEntries(page: number, pageSize: number): Promise<{ items: tickerEntry[] } | null> {
+export async function getTickerEntries(page: number, pageSize: number): Promise<tickerEntry[] | null> {
     verifyConnected();
 
     try {
@@ -160,7 +170,7 @@ export async function getTickerEntries(page: number, pageSize: number): Promise<
             TickerEntries.push(TickerEntry);
         }
 
-        return { items: TickerEntries };
+        return TickerEntries;
     } catch (error) {
         LOG_ERROR(`Error while fetching news entries: $(error)`);
         return null;
@@ -244,6 +254,14 @@ export async function getUGCByID(id: string): Promise<HydratedUGCDocument | null
     return toybox;
 }
 
+export async function getUGCByLeaderboardID(id: string): Promise<HydratedUGCDocument | null> {
+    verifyConnected();
+
+    const toybox = UGC.findOne<HydratedUGCDocument>({ 'leaderboard_info.leaderboard_id': id });
+
+    return toybox;
+}
+
 export async function getInfinity1ProfileBySWID(swid: string): Promise<HydratedInfinity1ProfileDocument | null> {
     verifyConnected();
 
@@ -252,7 +270,7 @@ export async function getInfinity1ProfileBySWID(swid: string): Promise<HydratedI
     return profile;
 }
 
-export async function getInfinity2UGCList(page: number, pageSize: number, swid: string | null, scope: string, versions: number[], types: string[], genres: number[], character: number[], ability: number[]): Promise<[number, userInfinity2UGC[]]> {
+export async function getInfinity2UGCList(page: number, pageSize: number, swid: string, scope: string, versions: number[], types: string[], genres: number[], character: number[], ability: number[]): Promise<[number, userInfinity2UGC[]]> {
     verifyConnected();
     let queryResults: HydratedUGCDocument[] = [];
 
@@ -294,7 +312,7 @@ export async function getInfinity2UGCList(page: number, pageSize: number, swid: 
                     platform_performance: {
                         performance: 95,
                     },
-                    _status: 1,
+                    _status: 3,
                     genres: queryResult.genres,
                 };
 
@@ -319,6 +337,13 @@ export async function getInfinity2UGCList(page: number, pageSize: number, swid: 
 
             for (let i = 0; i < queryResults.length; i++) {
                 const queryResult = queryResults[i];
+
+                let canUserLike = true;
+
+                if (queryResult.likes.includes(swid)) {
+                    canUserLike = false;
+                }
+
                 const toybox: userInfinity2UGC = {
                     _id: queryResult.id,
                     name: queryResult.name,
@@ -337,13 +362,13 @@ export async function getInfinity2UGCList(page: number, pageSize: number, swid: 
                         count: queryResult.download_count,
                     },
                     shared: queryResult.visible_to_friends,
-                    user_can_like: false,
+                    user_can_like: canUserLike,
                     hasTextToy: queryResult.has_text_toy,
                     leaderboard_id: queryResult.leaderboard_info.leaderboard_id,
                     platform_performance: {
                         performance: 95,
                     },
-                    _status: 1,
+                    _status: 3,
                     genres: queryResult.genres,
                 };
 
@@ -368,6 +393,13 @@ export async function getInfinity2UGCList(page: number, pageSize: number, swid: 
 
             for (let i = 0; i < queryResults.length; i++) {
                 const queryResult = queryResults[i];
+
+                let canUserLike = true;
+
+                if (queryResult.likes.includes(swid)) {
+                    canUserLike = false;
+                }
+
                 const toybox: userInfinity2UGC = {
                     _id: queryResult.id,
                     name: queryResult.name,
@@ -392,7 +424,7 @@ export async function getInfinity2UGCList(page: number, pageSize: number, swid: 
                     platform_performance: {
                         performance: 95,
                     },
-                    _status: 1,
+                    _status: 3,
                     genres: queryResult.genres,
                 };
 
@@ -406,4 +438,40 @@ export async function getInfinity2UGCList(page: number, pageSize: number, swid: 
     }
 
     return [0, []];
+}
+
+export async function getLeaderboardEntriesByLeaderboardID(leaderboardID: string): Promise<HydratedLeaderboardEntryDocument[] | null> {
+    verifyConnected();
+
+    try {
+        const queryResults: HydratedLeaderboardEntryDocument[] = await LeaderboardEntry.find({ leaderboardID: leaderboardID }).exec();
+        return queryResults;
+    } catch (error) {
+        LOG_ERROR(`Error while fetching leaderboard entries for leaderboard ${leaderboardID}: ${error}`);
+        return null;
+    }
+}
+
+export async function getFriendsLeaderboardEntriesByLeaderboardID(leaderboardID: string, platformName: string): Promise<HydratedLeaderboardEntryDocument[] | null> {
+    verifyConnected();
+
+    const account = await getAccountByAssertionPlatformName(platformName);
+    if (!account) {
+        return null;
+    }
+
+    const friends = await getFriendSwids(account.swid);
+    if (!friends) {
+        return null;
+    }
+
+    friends.push(account.swid);
+
+    try {
+        const queryResults: HydratedLeaderboardEntryDocument[] = await LeaderboardEntry.find({ leaderboardID: leaderboardID, swid: friends }).exec();
+        return queryResults;
+    } catch (error) {
+        LOG_ERROR(`Error while fetching friend leaderboard entries for leaderboard ${leaderboardID} and user ${account.swid}: ${error}`);
+        return null;
+    }
 }

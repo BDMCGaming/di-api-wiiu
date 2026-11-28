@@ -10,6 +10,7 @@ async function accountMiddleware(request: express.Request, response: express.Res
     }
 
     if (!authHeader || !authHeader.includes('AuthZ')) {
+        response.status(403).send();
         return next();
     }
 

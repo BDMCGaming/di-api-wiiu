@@ -20,21 +20,25 @@ import infinity2_config from '@/services/api/infinity2/config';
 import infinity2_geoip from '@/services/api/infinity2/geoip';
 import infinity2_ugc from '@/services/api/infinity2/ugc';
 import infinity2_profiles from '@/services/api/infinity2/profiles';
+import infinity2_leaderboards from '@/services/api/infinity2/leaderboards';
+import infinity2_ticker from '@/services/api/infinity2/ticker';
 
 import { config } from '@/config_manager';
 
 const {
     http: { port },
 } = config;
+
 const app = express();
 const api = express.Router();
+
+app.use(morgan('dev'));
 
 // * This is an annoying thing, but the profiles end point needs the raw body. It must be registered before express.json() so that it's own handler can get the raw body
 api.use(infinity1_profiles);
 api.use(infinity2_profiles);
 
 LOG_INFO('Setting up Middleware');
-app.use(morgan('dev'));
 
 // * Disney Infinity 1.0 Toyboxes
 
@@ -92,6 +96,8 @@ api.use(infinity1_stubs);
 api.use(infinity2_config);
 api.use(infinity2_geoip);
 api.use(infinity2_ugc);
+api.use(infinity2_leaderboards);
+api.use(infinity2_ticker);
 
 app.use(api);
 

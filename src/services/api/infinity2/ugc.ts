@@ -2,7 +2,7 @@ import express from 'express';
 import { HydratedUGCDocument } from '@/types/mongoose/ugc';
 import { UGC } from '@/models/ugc';
 import { getCDNFileStream, uploadCDNAsset } from '@/util';
-import { connection as databaseConnection, getFriends, getFriendSwids, getInfinity2UGCList, getUGCByID } from '@/database';
+import { connection as databaseConnection, getFriendSwids, getInfinity2UGCList, getUGCByID } from '@/database';
 import moment from 'moment';
 import accountMiddleware from '@/middleware/account';
 import multipartV2Middleware from '@/middleware/multipartv2';
@@ -143,9 +143,10 @@ router.post('/v2/ugc/wiiu/private/toybox', accountMiddleware, multipartV2Middlew
 
     const objectCount: Record<string, number> = {};
 
-    let leaderboardScoreUnits = 0;
-    let leaderboardSort = 0;
+    let leaderboardScoreUnitsValue = -1;
+    let leaderboardSortValue = -1;
 
+    // * Parse portions of the toybox for info that we need
     for (const zoneName in toybox.slot0.slot.zone) {
         const zone = toybox.slot0.slot.zone[zoneName];
 
@@ -155,7 +156,46 @@ router.post('/v2/ugc/wiiu/private/toybox', accountMiddleware, multipartV2Middlew
         }
 
         const propertyIDs = zone.rumpus.RumpusSaveGame.PropertyID as number[];
+        const propertyTypes = zone.rumpus.RumpusSaveGame.PropertyType as number[];
         const propertyIntValues = zone.rumpus.RumpusSaveGame.PropertyIntValue as number[];
+
+        // * Hacky loop to remove non-ints from the properties. (Remove property types 3 and 4)
+        for (let i = propertyTypes.length - 1; i >= 0; i--) {
+            if (propertyTypes[i] === 3 || propertyTypes[i] === 4) {
+                propertyIDs.splice(i, 1);
+            }
+        }
+
+        // * Hacky loop and check to find the index of the leaderboard type and order
+        let index: number = -1;
+        for (let i = propertyIDs.length - 1; i >= 0; i--) {
+            if (propertyIDs[i] === 6 && propertyIDs[i + 1] === 7 && propertyIDs[i + 2] === 14) {
+                index = i;
+                break;
+            }
+        }
+
+        if (index != -1) {
+            leaderboardScoreUnitsValue = propertyIntValues[index];
+            leaderboardSortValue = propertyIntValues[index + 1];
+        }
+    }
+
+    let leaderboardScoreUnits: string = '';
+    let leaderboardSort: string = '';
+
+    if (leaderboardScoreUnitsValue !== -1 && leaderboardSortValue !== -1) {
+        if (leaderboardScoreUnitsValue === 1) {
+            leaderboardScoreUnits = 'Time';
+        } else {
+            leaderboardScoreUnits = 'Score';
+        }
+
+        if (leaderboardSortValue === 0) {
+            leaderboardSort = 'desc';
+        } else {
+            leaderboardSort = 'asc';
+        }
     }
 
     let ugc: HydratedUGCDocument;
@@ -290,11 +330,58 @@ router.put('/v2/ugc/wiiu/private/toybox/:id', accountMiddleware, multipartV2Midd
 
     const objectCount: Record<string, number> = {};
 
-    for (const zoneName in toybox.slot0.slot.zone) {
-        const createIDs = toybox.slot0.slot.zone[zoneName].rumpus.RumpusSaveGame.CreateId as string[];
+    let leaderboardScoreUnitsValue = -1;
+    let leaderboardSortValue = -1;
 
+    // * Parse portions of the toybox for info that we need
+    for (const zoneName in toybox.slot0.slot.zone) {
+        const zone = toybox.slot0.slot.zone[zoneName];
+
+        const createIDs = zone.rumpus.RumpusSaveGame.CreateId as string[];
         for (const ID of createIDs) {
             objectCount[String(ID)] = (objectCount[ID] || 0) + 1;
+        }
+
+        const propertyIDs = zone.rumpus.RumpusSaveGame.PropertyID as number[];
+        const propertyTypes = zone.rumpus.RumpusSaveGame.PropertyType as number[];
+        const propertyIntValues = zone.rumpus.RumpusSaveGame.PropertyIntValue as number[];
+
+        // * Hacky loop to remove non-ints from the properties. (Remove property types 3 and 4)
+        for (let i = propertyTypes.length - 1; i >= 0; i--) {
+            if (propertyTypes[i] === 3 || propertyTypes[i] === 4) {
+                propertyIDs.splice(i, 1);
+            }
+        }
+
+        // * Hacky loop and check to find the index of the leaderboard type and order
+        let index: number = -1;
+        for (let i = propertyIDs.length - 1; i >= 0; i--) {
+            if (propertyIDs[i] === 6 && propertyIDs[i + 1] === 7 && propertyIDs[i + 2] === 14) {
+                index = i;
+                break;
+            }
+        }
+
+        if (index != -1) {
+            leaderboardScoreUnitsValue = propertyIntValues[index];
+            leaderboardSortValue = propertyIntValues[index + 1];
+        }
+    }
+
+    let leaderboardScoreUnits: string = '';
+    let leaderboardSort: string = '';
+
+    if (leaderboardScoreUnitsValue !== -1 && leaderboardSortValue !== -1) {
+        if (leaderboardScoreUnitsValue === 1) {
+            leaderboardScoreUnits = 'Time';
+        } else {
+            leaderboardScoreUnits = 'Score';
+        }
+
+        if (leaderboardSortValue === 0) {
+            leaderboardSort = 'desc';
+        } else {
+            leaderboardSort = 'asc';
         }
     }
 
@@ -311,11 +398,19 @@ router.put('/v2/ugc/wiiu/private/toybox/:id', accountMiddleware, multipartV2Midd
             type: type,
             last_updated: moment().unix().toString(),
             has_text_toy: hasTextToy,
+            leaderboard_info: {
+                leaderboard_score_unit: leaderboardScoreUnits,
+                leaderboard_sort: leaderboardSort,
+            },
             visible_to_friends: sharedToFriends,
             object_counts: objectCount,
             screenshot: request.screenshotArgs,
             scope: 'Private',
         });
+
+        if (supportsLeaderboard) {
+            await oldToybox.generateLeaderboardID();
+        }
 
         const compressedToybox = pako.gzip(JSON.stringify(toybox));
         await uploadCDNAsset(`ugc/${toybox._creatorID}/${toybox.id}.bin`, Buffer.from(compressedToybox));
@@ -530,7 +625,7 @@ router.get('/v2/ugc/wiiu/public/toybox', accountMiddleware, async (request: expr
     let versionArray = versions.split(',').map((version) => Number(version));
     let typeArray = types.split(',');
 
-    let [totalCount, items] = await getInfinity2UGCList(page, pageSize, null, 'Public', versionArray, typeArray, [], [], []);
+    let [totalCount, items] = await getInfinity2UGCList(page, pageSize, request.account!.swid, 'Public', versionArray, typeArray, [], [], []);
 
     switch (sortField) {
         case 'name':
@@ -556,13 +651,14 @@ router.get('/v2/ugc/wiiu/public/toybox', accountMiddleware, async (request: expr
  */
 
 router.post('/v2/ugc/wiiu/public/toybox', accountMiddleware, multipartV2Middleware, async (request: express.Request, response: express.Response) => {
-    const toybox = request.body.losslessArgs.levels;
-    const toyboxString = stringify({ levels: request.body.losslessArgs.levels }); // * Unused currently. To be used for leaderboard support, as I need to parse the toybox without lossless numbers to fetch unit and order.
+    const losslessToybox = request.body.losslessArgs.levels;
+    const toybox = request.body.args.levels;
     const name = request.body.losslessArgs.name;
     const desc = request.body.losslessArgs.desc;
     const sharedToFriends = request.body.losslessArgs.shared;
     const type = request.body.losslessArgs.type;
-    const supportsLeaderboard = request.body.losslessArgs.supports_leaderboard;
+    // const supportsLeaderboard = request.body.losslessArgs.supports_leaderboard;
+    const supportsLeaderboard = true;
     const hasTextToy = request.body.losslessArgs.hasTextToy;
 
     const width = request.screenshotArgs.width as number;
@@ -621,11 +717,58 @@ router.post('/v2/ugc/wiiu/public/toybox', accountMiddleware, multipartV2Middlewa
 
     const objectCount: Record<string, number> = {};
 
-    for (const zoneName in toybox.slot0.slot.zone) {
-        const createIDs = toybox.slot0.slot.zone[zoneName].rumpus.RumpusSaveGame.CreateId as string[];
+    let leaderboardScoreUnitsValue = -1;
+    let leaderboardSortValue = -1;
 
+    // * Parse portions of the toybox for info that we need
+    for (const zoneName in toybox.slot0.slot.zone) {
+        const zone = toybox.slot0.slot.zone[zoneName];
+
+        const createIDs = zone.rumpus.RumpusSaveGame.CreateId as string[];
         for (const ID of createIDs) {
             objectCount[String(ID)] = (objectCount[ID] || 0) + 1;
+        }
+
+        const propertyIDs = zone.rumpus.RumpusSaveGame.PropertyID as number[];
+        const propertyTypes = zone.rumpus.RumpusSaveGame.PropertyType as number[];
+        const propertyIntValues = zone.rumpus.RumpusSaveGame.PropertyIntValue as number[];
+
+        // * Hacky loop to remove non-ints from the properties. (Remove property types 3 and 4)
+        for (let i = propertyTypes.length - 1; i >= 0; i--) {
+            if (propertyTypes[i] === 3 || propertyTypes[i] === 4) {
+                propertyIDs.splice(i, 1);
+            }
+        }
+
+        // * Hacky loop and check to find the index of the leaderboard type and order
+        let index: number = -1;
+        for (let i = propertyIDs.length - 1; i >= 0; i--) {
+            if (propertyIDs[i] === 6 && propertyIDs[i + 1] === 7 && propertyIDs[i + 2] === 14) {
+                index = i;
+                break;
+            }
+        }
+
+        if (index != -1) {
+            leaderboardScoreUnitsValue = propertyIntValues[index];
+            leaderboardSortValue = propertyIntValues[index + 1];
+        }
+    }
+
+    let leaderboardScoreUnits: string = '';
+    let leaderboardSort: string = '';
+
+    if (leaderboardScoreUnitsValue !== -1 && leaderboardSortValue !== -1) {
+        if (leaderboardScoreUnitsValue === 1) {
+            leaderboardScoreUnits = 'Time';
+        } else {
+            leaderboardScoreUnits = 'Score';
+        }
+
+        if (leaderboardSortValue === 0) {
+            leaderboardSort = 'desc';
+        } else {
+            leaderboardSort = 'asc';
         }
     }
 
@@ -645,6 +788,10 @@ router.post('/v2/ugc/wiiu/public/toybox', accountMiddleware, multipartV2Middlewa
             last_updated: moment().unix().toString(),
             creation_date: moment().unix().toString(),
             has_text_toy: hasTextToy,
+            leaderboard_info: {
+                leaderboard_score_unit: leaderboardScoreUnits,
+                leaderboard_sort: leaderboardSort,
+            },
             visible_to_friends: false,
             object_counts: objectCount,
             screenshot: request.screenshotArgs,
@@ -655,7 +802,7 @@ router.post('/v2/ugc/wiiu/public/toybox', accountMiddleware, multipartV2Middlewa
         if (supportsLeaderboard) {
             await ugc.generateLeaderboardID();
         }
-        const compressedToybox = pako.gzip(stringify({ levels: toybox })!);
+        const compressedToybox = pako.gzip(stringify({ levels: losslessToybox })!);
 
         await uploadCDNAsset(`ugc/${ugc._creatorID}/${ugc.id}.bin`, Buffer.from(compressedToybox));
         await uploadCDNAsset(`ugc/screenshots/${ugc.id}/screenshot.bin`, request.screenshot);

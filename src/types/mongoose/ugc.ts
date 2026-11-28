@@ -22,8 +22,8 @@ export interface dUGC {
     has_text_toy: boolean;
     leaderboard_info: {
         leaderboard_id: string;
-        leaderboard_score_unit: number;
-        leaderboard_sort: number;
+        leaderboard_score_unit: string;
+        leaderboard_sort: string;
     };
     visible_to_friends: boolean;
     toybox_data: string;
