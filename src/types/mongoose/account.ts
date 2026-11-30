@@ -6,6 +6,7 @@ export interface dAccount {
     middle_name: string;
     last_name: string;
     username: string;
+    displayName: string;
     password: string;
     date_of_birth: string;
     email: {
@@ -23,6 +24,7 @@ export interface dAccount {
     connections: {
         nintendo: {
             id: string;
+            display_name: string;
         };
     };
 }

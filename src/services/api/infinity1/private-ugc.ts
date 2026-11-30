@@ -1,11 +1,11 @@
 import express from 'express';
-import { HydratedInfinity1ToyboxDocument } from '@/types/mongoose/infinity-1-toybox';
-import { Infinity1Toybox } from '@/models/infinity-1-toybox';
+import { HydratedUGCDocument } from '@/types/mongoose/ugc';
+import { UGC } from '@/models/ugc';
 import { uploadCDNAsset, getCDNFileStream } from '@/util';
-import { connection as databaseConnection, getInfinity1ToyboxByID, getInfinity1UGCList } from '@/database';
+import { connection as databaseConnection, getUGCByID, getInfinity1UGCList } from '@/database';
 import moment from 'moment';
 import accountMiddleware from '@/middleware/account';
-import multipartMiddleware from '@/middleware/multipart';
+import multipartMiddleware from '@/middleware/multipartv1';
 import { Readable } from 'node:stream';
 import { ReadStream } from 'node:fs';
 import { LOG_ERROR } from '@/logger';
@@ -40,7 +40,7 @@ router.get('/v1/ugc/wiiu/private/toybox', accountMiddleware, async (request: exp
         return response.status(400).send();
     }
 
-    let toyboxes = await getInfinity1UGCList(page, pageSize, request.account!.username, 'Private');
+    let toyboxes = await getInfinity1UGCList(page, pageSize, request.account!.swid, 'Private');
 
     if (!toyboxes) {
         toyboxes = { items: [] };
@@ -118,31 +118,35 @@ router.post('/v1/ugc/wiiu/private/toybox', accountMiddleware, multipartMiddlewar
 
     // * At some point, we should try to validate the size with "orig_size". It doesn't seem to match up at all though.
 
-    let toybox: HydratedInfinity1ToyboxDocument;
+    let toybox: HydratedUGCDocument;
 
     const session = await databaseConnection().startSession();
     await session.startTransaction();
     try {
-        toybox = await Infinity1Toybox.create({
+        toybox = await UGC.create({
+            version: 1,
             original_size: originalSize,
             compressed_size: compressedSize,
             name: name,
             description: desc,
-            creator: request.account?.swid,
+            _creatorID: request.account?.swid,
+            creator_display_name: request.account?.displayName,
+            creator_platform_name: request.account?.connections.nintendo.display_name,
             zone: zone,
-            locale: locale,
             last_updated: moment().unix().toString(),
             creation_date: moment().unix().toString(),
+            has_text_toy: false,
+            visible_to_friends: false,
             object_counts: objectCounts,
             screenshot: request.screenshotArgs,
-            scope: 'Public',
+            scope: 'Private',
         });
 
         await toybox.generateID();
 
-        await uploadCDNAsset(`infinity-1-toyboxes/${toybox.creator}/${toybox.id}.bin`, request.file);
+        await uploadCDNAsset(`ugc/${toybox._creatorID}/${toybox.id}.bin`, request.file);
 
-        await uploadCDNAsset(`infinity-1-toyboxes/screenshots/${toybox.id}/screenshot.bin`, request.screenshot);
+        await uploadCDNAsset(`ugc/screenshots/${toybox.id}/screenshot.bin`, request.screenshot);
 
         await toybox.save({ session });
         await session.commitTransaction();
@@ -228,13 +232,13 @@ router.put('/v1/ugc/wiiu/private/toybox/:id', accountMiddleware, multipartMiddle
 
     // * At some point, we should try to validate the size with "orig_size". It doesn't seem to match up at all though.
 
-    const toybox = await getInfinity1ToyboxByID(id);
+    const toybox = await getUGCByID(id);
 
     if (!toybox) {
         return response.status(204).send();
     }
 
-    if (toybox.creator != request.account!.username) {
+    if (toybox._creatorID != request.account!.swid) {
         return response.status(403).send();
     }
 
@@ -243,22 +247,26 @@ router.put('/v1/ugc/wiiu/private/toybox/:id', accountMiddleware, multipartMiddle
 
     try {
         toybox.updateOne({
+            version: 1,
             original_size: originalSize,
             compressed_size: compressedSize,
             name: name,
             description: desc,
-            creator: request.account?.username,
+            _creatorID: request.account?.swid,
+            creator_display_name: request.account?.displayName,
+            creator_platform_name: request.account?.connections.nintendo.display_name,
             zone: zone,
-            locale: locale,
             last_updated: moment().unix().toString(),
+            has_text_toy: false,
+            visible_to_friends: false,
             object_counts: objectCounts,
             screenshot: request.screenshotArgs,
             scope: 'Private',
         });
 
-        await uploadCDNAsset(`infinity-1-toyboxes/${toybox.creator}/${toybox.id}.bin`, request.file);
+        await uploadCDNAsset(`ugc/${toybox._creatorID}/${toybox.id}.bin`, request.file);
 
-        await uploadCDNAsset(`infinity-1-toyboxes/screenshots/${toybox.id}/screenshot.bin`, request.screenshot);
+        await uploadCDNAsset(`ugc/screenshots/${toybox.id}/screenshot.bin`, request.screenshot);
 
         await toybox.save({ session });
         await session.commitTransaction();
@@ -282,17 +290,17 @@ router.put('/v1/ugc/wiiu/private/toybox/:id', accountMiddleware, multipartMiddle
 router.get('/v1/ugc/wiiu/private/toybox/:id/screenshot', accountMiddleware, async (request: express.Request, response: express.Response) => {
     const id = request.params.id as string;
 
-    const toybox = await getInfinity1ToyboxByID(id);
+    const toybox = await getUGCByID(id);
 
     if (!toybox) {
         return response.status(204).send();
     }
 
-    if (toybox.creator != request.account!.username) {
+    if (toybox._creatorID != request.account!.swid) {
         return response.status(403).send();
     }
 
-    const screenshotStream: Readable | ReadStream | null = await getCDNFileStream(`infinity-1-toyboxes/screenshots/${id}/screenshot.bin`);
+    const screenshotStream: Readable | ReadStream | null = await getCDNFileStream(`ugc/screenshots/${id}/screenshot.bin`);
 
     if (!screenshotStream) {
         return response.status(204).send();
@@ -313,13 +321,13 @@ router.get('/v1/ugc/wiiu/private/toybox/:id/screenshot', accountMiddleware, asyn
 router.get('/v1/ugc/wiiu/private/toybox/:id/object_counts', accountMiddleware, async (request: express.Request, response: express.Response) => {
     const id = request.params.id as string;
 
-    const toybox = await getInfinity1ToyboxByID(id);
+    const toybox = await getUGCByID(id);
 
     if (!toybox) {
         return response.status(204).send();
     }
 
-    if (toybox.creator != request.account!.username) {
+    if (toybox._creatorID != request.account!.swid) {
         return response.status(403).send();
     }
 
@@ -335,17 +343,17 @@ router.get('/v1/ugc/wiiu/private/toybox/:id/object_counts', accountMiddleware, a
 router.get('/v1/ugc/wiiu/private/toybox/:id', accountMiddleware, async (request: express.Request, response: express.Response) => {
     const id = request.params.id as string;
 
-    const toybox = await getInfinity1ToyboxByID(id);
+    const toybox = await getUGCByID(id);
 
     if (!toybox) {
         return response.status(204).send();
     }
 
-    if (toybox.creator != request.account!.username) {
+    if (toybox._creatorID != request.account!.swid) {
         return response.status(403).send();
     }
 
-    const toyboxStream: Readable | ReadStream | null = await getCDNFileStream(`infinity-1-toyboxes/${toybox.creator}/${id}.bin`);
+    const toyboxStream: Readable | ReadStream | null = await getCDNFileStream(`ugc/${toybox._creatorID}/${id}.bin`);
 
     if (!toyboxStream) {
         return response.status(204).send();
@@ -365,13 +373,13 @@ router.get('/v1/ugc/wiiu/private/toybox/:id', accountMiddleware, async (request:
 router.delete('/v1/ugc/wiiu/private/toybox/:id', accountMiddleware, async (request: express.Request, response: express.Response) => {
     const id = request.params.id as string;
 
-    const toybox = await getInfinity1ToyboxByID(id);
+    const toybox = await getUGCByID(id);
 
     if (!toybox) {
         return response.status(204).send();
     }
 
-    if (toybox.creator != request.account!.username) {
+    if (toybox._creatorID != request.account!.swid) {
         return response.status(403).send();
     }
 

@@ -10,6 +10,7 @@ async function accountMiddleware(request: express.Request, response: express.Res
     }
 
     if (!authHeader || !authHeader.includes('AuthZ')) {
+        response.status(403).send();
         return next();
     }
 
@@ -19,20 +20,40 @@ async function accountMiddleware(request: express.Request, response: express.Res
         return next();
     }
 
-    const accessTokenHeader = parts[1].split(' ');
-    if (!accessTokenHeader[1]) {
+    const authZTokenHeader = parts[1].split(' ');
+    if (!authZTokenHeader[1]) {
         response.status(403).send();
         return next();
     }
 
-    const token = accessTokenHeader[1];
+    const authZToken = authZTokenHeader[1];
     let account: HydratedAccountDocument | null = null;
 
-    account = await getAccountByToken(token);
+    account = await getAccountByToken(authZToken);
 
+    // * Disney Infinity 2.0 sometimes will only put the token inside of BEARER while leaving AuthZ as the default prod string
     if (!account) {
-        response.status(401).json({ message: 'Invalid token' });
-        return;
+        if (!parts[2]) {
+            response.status(403).send();
+            return next();
+        }
+
+        const bearerTokenHeader = parts[2].split(' ');
+        if (!bearerTokenHeader[1]) {
+            response.status(403).send();
+            return next();
+        }
+
+        const bearerToken = bearerTokenHeader[1];
+        account = await getAccountByToken(bearerToken);
+
+        if (!account) {
+            response.status(401).json({ message: 'Invalid token' });
+            return;
+        }
+
+        request.account = account;
+        return next();
     }
 
     request.account = account;

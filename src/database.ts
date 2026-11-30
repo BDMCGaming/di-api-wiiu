@@ -8,10 +8,14 @@ import { tickerEntry } from '@/types/common/ticker-entry';
 import { HydratedAccountDocument } from '@/types/mongoose/account';
 import { Account } from '@/models/account';
 import { token as Token, HydratedTokenDocument } from '@/models/token';
-import { HydratedInfinity1ToyboxDocument } from '@/types/mongoose/infinity-1-toybox';
-import { Infinity1Toybox } from '@/models/infinity-1-toybox';
+import { HydratedUGCDocument } from '@/types/mongoose/ugc';
+import { UGC } from '@/models/ugc';
 import { userInfinity1Toybox } from '@/types/common/infinity-1-toybox';
 import { HydratedInfinity1ProfileDocument, Infinity1Profile } from '@/models/infinity-1-profile';
+import { userInfinity2UGC } from '@/types/common/infinity-2-ugc';
+import { FriendEntry, HydratedFriendEntryDocument } from '@/models/friend-entry';
+import { HydratedLeaderboardEntryDocument } from '@/types/mongoose/leaderboard-entry';
+import { LeaderboardEntry } from '@/models/leaderboard-entry';
 
 const connection_string: string = config.mongoose.connection_string;
 
@@ -57,12 +61,20 @@ export async function getAccountByEmail(email: string): Promise<HydratedAccountD
         'email.user_email': email,
     });
 }
-
+// TODO: These two functions will need to be changed if we implement other platforms.
 export async function getAccountByAssertionID(assertionID: string): Promise<HydratedAccountDocument | null> {
     verifyConnected();
 
     return await Account.findOne<HydratedAccountDocument>({
         'connections.nintendo.id': assertionID,
+    });
+}
+
+export async function getAccountByAssertionPlatformName(assertionName: string): Promise<HydratedAccountDocument | null> {
+    verifyConnected();
+
+    return await Account.findOne<HydratedAccountDocument>({
+        'connections.nintendo.display_name': assertionName,
     });
 }
 
@@ -97,26 +109,40 @@ export async function doesUsernameExist(username: string): Promise<boolean> {
 export async function doesEmailExist(username: string): Promise<boolean> {
     verifyConnected();
 
-    let account = await Account.findOne<HydratedAccountDocument>({
-        'emails.parents_email': username,
-    });
-
-    if (account) {
-        return true;
-    }
-
-    account = await Account.findOne<HydratedAccountDocument>({
+    const account = await Account.findOne<HydratedAccountDocument>({
         'emails.user_email': username,
     });
 
     if (account) {
         return true;
     } else {
-        return true;
+        return false;
     }
 }
 
-export async function getTickerEntries(page: number, pageSize: number): Promise<{ items: tickerEntry[] } | null> {
+export async function getFriends(swid: string): Promise<HydratedFriendEntryDocument[]> {
+    verifyConnected();
+
+    const friends: HydratedFriendEntryDocument[] = await FriendEntry.find({ swid1: swid }).exec();
+
+    return friends;
+}
+
+export async function getFriendSwids(swid: string): Promise<string[]> {
+    verifyConnected();
+
+    const friends: HydratedFriendEntryDocument[] = await FriendEntry.find({ swid1: swid }).exec();
+
+    let friendArray: string[] = [];
+
+    for (const friend of friends) {
+        friendArray.push(friend.swid2);
+    }
+
+    return friendArray;
+}
+
+export async function getTickerEntries(page: number, pageSize: number): Promise<tickerEntry[] | null> {
     verifyConnected();
 
     try {
@@ -144,23 +170,23 @@ export async function getTickerEntries(page: number, pageSize: number): Promise<
             TickerEntries.push(TickerEntry);
         }
 
-        return { items: TickerEntries };
+        return TickerEntries;
     } catch (error) {
         LOG_ERROR(`Error while fetching news entries: $(error)`);
         return null;
     }
 }
 
-export async function getInfinity1UGCList(page: number, pageSize: number, username: string | null, scope: string): Promise<{ items: userInfinity1Toybox[] } | null> {
+export async function getInfinity1UGCList(page: number, pageSize: number, swid: string | null, scope: string): Promise<{ items: userInfinity1Toybox[] } | null> {
     verifyConnected();
-    let queryResults: HydratedInfinity1ToyboxDocument[] = [];
+    let queryResults: HydratedUGCDocument[] = [];
 
     if (scope == 'Private') {
         try {
-            queryResults = await Infinity1Toybox.find()
+            queryResults = await UGC.find()
                 .skip(pageSize * (page - 1))
                 .limit(pageSize)
-                .where({ creator: username, scope: 'Private' })
+                .where({ version: 1, creator: swid, scope: 'Private' })
                 .exec();
 
             let toyboxes: userInfinity1Toybox[] = [];
@@ -171,7 +197,7 @@ export async function getInfinity1UGCList(page: number, pageSize: number, userna
                     _id: queryResult.id,
                     name: queryResult.name,
                     desc: queryResult.description,
-                    creator: queryResult.creator,
+                    creator: queryResult._creatorID,
                     zone: queryResult.zone,
                     last_update_time: queryResult.last_updated,
                 };
@@ -180,15 +206,15 @@ export async function getInfinity1UGCList(page: number, pageSize: number, userna
             }
             return { items: toyboxes };
         } catch (error) {
-            LOG_ERROR(`Error while fetching private toyboxes of user ${username}: ${error}`);
+            LOG_ERROR(`Error while fetching private toyboxes of user ${swid}: ${error}`);
             return null;
         }
     } else if (scope === 'Public') {
         try {
-            queryResults = await Infinity1Toybox.find()
+            queryResults = await UGC.find()
                 .skip(pageSize * (page - 1))
                 .limit(pageSize)
-                .where({ scope: 'Public' })
+                .where({ version: 1, scope: 'Public' })
                 .exec();
 
             let toyboxes: userInfinity1Toybox[] = [];
@@ -201,18 +227,18 @@ export async function getInfinity1UGCList(page: number, pageSize: number, userna
                     comp_size: queryResult.compressed_size,
                     name: queryResult.name,
                     desc: queryResult.description,
-                    creator: queryResult.creator,
+                    creator: queryResult._creatorID,
                     zone: queryResult.zone,
                     last_update_time: queryResult.last_updated,
                     creation_time: queryResult.creation_date,
-                    rating: queryResult.rating,
+                    rating: queryResult.likes.length,
                 };
 
                 toyboxes.push(toybox);
             }
             return { items: toyboxes };
         } catch (error) {
-            LOG_ERROR(`Error while fetching private toyboxes of user ${username}: ${error}`);
+            LOG_ERROR(`Error while fetching public toyboxes: ${error}`);
             return null;
         }
     }
@@ -220,10 +246,18 @@ export async function getInfinity1UGCList(page: number, pageSize: number, userna
     return null;
 }
 
-export async function getInfinity1ToyboxByID(id: string): Promise<HydratedInfinity1ToyboxDocument | null> {
+export async function getUGCByID(id: string): Promise<HydratedUGCDocument | null> {
     verifyConnected();
 
-    const toybox = Infinity1Toybox.findOne<HydratedInfinity1ToyboxDocument>({ id: id });
+    const toybox = UGC.findOne<HydratedUGCDocument>({ id: id });
+
+    return toybox;
+}
+
+export async function getUGCByLeaderboardID(id: string): Promise<HydratedUGCDocument | null> {
+    verifyConnected();
+
+    const toybox = UGC.findOne<HydratedUGCDocument>({ 'leaderboard_info.leaderboard_id': id });
 
     return toybox;
 }
@@ -234,4 +268,210 @@ export async function getInfinity1ProfileBySWID(swid: string): Promise<HydratedI
     const profile = Infinity1Profile.findOne<HydratedInfinity1ProfileDocument>({ swid: swid });
 
     return profile;
+}
+
+export async function getInfinity2UGCList(page: number, pageSize: number, swid: string, scope: string, versions: number[], types: string[], genres: number[], character: number[], ability: number[]): Promise<[number, userInfinity2UGC[]]> {
+    verifyConnected();
+    let queryResults: HydratedUGCDocument[] = [];
+
+    if (scope == 'Private') {
+        try {
+            queryResults = await UGC.find()
+                .skip(pageSize * (page - 1))
+                .limit(pageSize)
+                .where({ version: { $in: versions }, _creatorID: swid, type: { $in: types }, scope: 'Private' })
+                .exec();
+
+            const totalCount = await UGC.countDocuments({ version: { $in: versions }, _creatorID: swid, type: { $in: types }, scope: 'Private' });
+
+            let toyboxes: userInfinity2UGC[] = [];
+
+            for (let i = 0; i < queryResults.length; i++) {
+                const queryResult = queryResults[i];
+                const toybox: userInfinity2UGC = {
+                    _id: queryResult.id,
+                    name: queryResult.name,
+                    desc: queryResult.description,
+                    _creatorId: queryResult._creatorID,
+                    creator_display_name: queryResult.creator_display_name,
+                    creator_platform_name: queryResult.creator_platform_name,
+                    type: queryResult.type,
+                    last_update_time: queryResult.last_updated,
+                    creation_time: queryResult.creation_date,
+                    version: queryResult.version,
+                    likes: {
+                        count: queryResult.likes.length,
+                    },
+                    downloads: {
+                        count: queryResult.download_count,
+                    },
+                    shared: queryResult.visible_to_friends,
+                    user_can_like: false,
+                    hasTextToy: queryResult.has_text_toy,
+                    leaderboard_id: queryResult.leaderboard_info.leaderboard_id,
+                    platform_performance: {
+                        performance: 95,
+                    },
+                    _status: 3,
+                    genres: queryResult.genres,
+                };
+
+                toyboxes.push(toybox);
+            }
+            return [totalCount, toyboxes];
+        } catch (error) {
+            LOG_ERROR(`Error while fetching private toyboxes of user ${swid}: ${error}`);
+            return [0, []];
+        }
+    } else if (scope === 'Public') {
+        try {
+            queryResults = await UGC.find()
+                .skip(pageSize * (page - 1))
+                .limit(pageSize)
+                .where({ version: { $in: versions }, type: { $in: types }, scope: 'Public' })
+                .exec();
+
+            const totalCount = await UGC.countDocuments({ version: { $in: versions }, type: { $in: types }, scope: 'Public' });
+
+            let toyboxes: userInfinity2UGC[] = [];
+
+            for (let i = 0; i < queryResults.length; i++) {
+                const queryResult = queryResults[i];
+
+                let canUserLike = true;
+
+                if (queryResult.likes.includes(swid)) {
+                    canUserLike = false;
+                }
+
+                const toybox: userInfinity2UGC = {
+                    _id: queryResult.id,
+                    name: queryResult.name,
+                    desc: queryResult.description,
+                    _creatorId: queryResult._creatorID,
+                    creator_display_name: queryResult.creator_display_name,
+                    creator_platform_name: queryResult.creator_platform_name,
+                    type: queryResult.type,
+                    last_update_time: queryResult.last_updated,
+                    creation_time: queryResult.creation_date,
+                    version: queryResult.version,
+                    likes: {
+                        count: queryResult.likes.length,
+                    },
+                    downloads: {
+                        count: queryResult.download_count,
+                    },
+                    shared: queryResult.visible_to_friends,
+                    user_can_like: canUserLike,
+                    hasTextToy: queryResult.has_text_toy,
+                    leaderboard_id: queryResult.leaderboard_info.leaderboard_id,
+                    platform_performance: {
+                        performance: 95,
+                    },
+                    _status: 3,
+                    genres: queryResult.genres,
+                };
+
+                toyboxes.push(toybox);
+            }
+            return [totalCount, toyboxes];
+        } catch (error) {
+            LOG_ERROR(`Error while fetching public toyboxes: ${error}`);
+            return [0, []];
+        }
+    } else if (scope === 'Friends') {
+        try {
+            queryResults = await UGC.find()
+                .skip(pageSize * (page - 1))
+                .limit(pageSize)
+                .where({ version: { $in: versions }, _creatorID: swid, type: { $in: types }, scope: 'Private', visible_to_friends: true })
+                .exec();
+
+            const totalCount = await UGC.countDocuments({ version: { $in: versions }, _creatorID: swid, type: { $in: types }, scope: 'Private' });
+
+            let toyboxes: userInfinity2UGC[] = [];
+
+            for (let i = 0; i < queryResults.length; i++) {
+                const queryResult = queryResults[i];
+
+                let canUserLike = true;
+
+                if (queryResult.likes.includes(swid)) {
+                    canUserLike = false;
+                }
+
+                const toybox: userInfinity2UGC = {
+                    _id: queryResult.id,
+                    name: queryResult.name,
+                    desc: queryResult.description,
+                    _creatorId: queryResult._creatorID,
+                    creator_display_name: queryResult.creator_display_name,
+                    creator_platform_name: queryResult.creator_platform_name,
+                    type: queryResult.type,
+                    last_update_time: queryResult.last_updated,
+                    creation_time: queryResult.creation_date,
+                    version: queryResult.version,
+                    likes: {
+                        count: queryResult.likes.length,
+                    },
+                    downloads: {
+                        count: queryResult.download_count,
+                    },
+                    shared: queryResult.visible_to_friends,
+                    user_can_like: false,
+                    hasTextToy: queryResult.has_text_toy,
+                    leaderboard_id: queryResult.leaderboard_info.leaderboard_id,
+                    platform_performance: {
+                        performance: 95,
+                    },
+                    _status: 3,
+                    genres: queryResult.genres,
+                };
+
+                toyboxes.push(toybox);
+            }
+            return [totalCount, toyboxes];
+        } catch (error) {
+            LOG_ERROR(`Error while fetching private toyboxes of user ${swid}: ${error}`);
+            return [0, []];
+        }
+    }
+
+    return [0, []];
+}
+
+export async function getLeaderboardEntriesByLeaderboardID(leaderboardID: string): Promise<HydratedLeaderboardEntryDocument[] | null> {
+    verifyConnected();
+
+    try {
+        const queryResults: HydratedLeaderboardEntryDocument[] = await LeaderboardEntry.find({ leaderboardID: leaderboardID }).exec();
+        return queryResults;
+    } catch (error) {
+        LOG_ERROR(`Error while fetching leaderboard entries for leaderboard ${leaderboardID}: ${error}`);
+        return null;
+    }
+}
+
+export async function getFriendsLeaderboardEntriesByLeaderboardID(leaderboardID: string, platformName: string): Promise<HydratedLeaderboardEntryDocument[] | null> {
+    verifyConnected();
+
+    const account = await getAccountByAssertionPlatformName(platformName);
+    if (!account) {
+        return null;
+    }
+
+    const friends = await getFriendSwids(account.swid);
+    if (!friends) {
+        return null;
+    }
+
+    friends.push(account.swid);
+
+    try {
+        const queryResults: HydratedLeaderboardEntryDocument[] = await LeaderboardEntry.find({ leaderboardID: leaderboardID, swid: friends }).exec();
+        return queryResults;
+    } catch (error) {
+        LOG_ERROR(`Error while fetching friend leaderboard entries for leaderboard ${leaderboardID} and user ${account.swid}: ${error}`);
+        return null;
+    }
 }

@@ -16,6 +16,7 @@ const accountSchema = new Schema<dAccount, accountModel, dAccountMethods>({
         unique: true,
         // TODO - Find character limits in the client
     },
+    displayName: String,
     password: String,
     date_of_birth: String,
     email: {
@@ -33,13 +34,12 @@ const accountSchema = new Schema<dAccount, accountModel, dAccountMethods>({
     connections: {
         nintendo: {
             id: String, // * Nintendo PID in hexadecimal format
+            display_name: String, // * Nintendo Network ID username
         },
     },
 });
 
 accountSchema.method('generateSWID', async function generateSWID(): Promise<void> {
-    //* It's just a GUIDv4 wrapped in parentheses
-
     const swid = crypto.randomUUID();
     this.swid = swid;
 });

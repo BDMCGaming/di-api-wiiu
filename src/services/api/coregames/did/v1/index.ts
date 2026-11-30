@@ -82,6 +82,7 @@ router.post('/coregames/did/v1/authenticate', async (request: express.Request, r
         const assertionPlatform = request.body.assertion_platform as string;
         const assertionID = request.body.assertion_id as string;
         const platformToken = request.body.platform_token as string;
+        const assertionDisplayName = request.body.assertion_externalDisplayName;
 
         if (!username) {
             return response.status(400).json({ code: '1', name: 'INPUT.MISSING_DATA.USERNAME' });
@@ -137,6 +138,7 @@ router.post('/coregames/did/v1/authenticate', async (request: express.Request, r
         }
 
         account.connections.nintendo.id = assertionID;
+        account.connections.nintendo.display_name = assertionDisplayName;
 
         account.save();
 
@@ -208,6 +210,7 @@ router.post('/coregames/did/v1/create', async (request: express.Request, respons
     const assertionPlatform = request.body.assertion_platform;
     const assertionID = request.body.assertion_id;
     const platformToken = request.body.platform_token;
+    const assertionDisplayName = request.body.assertion_externalDisplayName;
     if (!firstName) {
         return response.status(400).json({ code: '1', name: 'INPUT.MISSING_DATA.FIRST_NAME' });
     }
@@ -320,6 +323,7 @@ router.post('/coregames/did/v1/create', async (request: express.Request, respons
             swid: '',
             first_name: firstName,
             username: username,
+            displayName: username,
             password: passwordHash,
             date_of_birth: dateOfBirth,
             email: {
@@ -335,6 +339,7 @@ router.post('/coregames/did/v1/create', async (request: express.Request, respons
             connections: {
                 nintendo: {
                     id: assertionID, // * Nintendo PID in hexadecimal format
+                    display_name: assertionDisplayName,
                 },
             },
         });
@@ -366,8 +371,6 @@ router.post('/coregames/did/v1/create', async (request: express.Request, respons
     });
 });
 
-export default router;
-
 /**
  * [POST]
  * Replacement for: https://api.disney.com/coregames/did/v1/refresh
@@ -392,3 +395,5 @@ router.post('/coregames/did/v1/refresh', async (request: express.Request, respon
 
     return response.json({ access_token: accessToken, refresh_token: newRefreshToken });
 });
+
+export default router;

@@ -181,8 +181,7 @@ export function getAgeFromDate(dateString: string): number {
 }
 
 export function isValidBirthday(dateString: string): boolean {
-    // * Birthdays MUST be in the format YYYY-MM-DD. This is how the
-    // * console sends them, regardless of region
+    // * Birthdays MUST be in the format YYYY-MM-DD.
 
     // * Make sure general format is right
     const regex = /^\d{4}-\d{2}-\d{2}$/;
@@ -212,5 +211,5 @@ export function isValidBirthday(dateString: string): boolean {
 
     const date = new Date(year, month - 1, day);
 
-    return date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day;
+    return date.getFullYear() === year && date.getMonth() == month - 1 && date.getDate() == day;
 }

@@ -13,7 +13,7 @@ class IP2LocationManager {
         const ipv6Path = path.join(__dirname, 'IP2LOCATION-LITE-DB3.IPV6.BIN');
 
         if (!fs.existsSync(ipv4Path)) {
-            LOG_WARN('Could not find IP2LOCATION-LITE-DB3.IPV4.BIN. IP location checking disabled. Disney Infinity 1.0 signups will be non-functional. To enable, run `node scripts/download-ip2location-databases.js` and restart the server.');
+            LOG_WARN('Could not find IP2LOCATION-LITE-DB3.IPV4.BIN. IP location checking disabled. Disney Infinity 1.0 and Disney Infinity 2.0 signups will be non-functional. To enable, run `node scripts/download-ip2location-databases.js` and restart the server.');
         } else {
             this.ipv4 = new IP2Location.IP2Location();
             this.ipv4.open(ipv4Path);

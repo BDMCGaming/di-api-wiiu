@@ -3,7 +3,11 @@ import morgan from 'morgan';
 import { connect as connectDatabase } from './database';
 import { LOG_INFO, LOG_SUCCESS } from './logger';
 
-import authentication from '@/services/api/coregames/did/v1/index';
+import authentication_v1 from '@/services/api/coregames/did/v1/index';
+import authentication_v2 from '@/services/api/coregames/did/v2/index';
+import friends from '@/services/api/coregames/friends/v1/index';
+import cleanspeak from '@/services/api/coregames/cleanspeak/v1/index';
+
 import infinity1_profiles from '@/services/api/infinity1/profile';
 import infinity1_config from '@/services/api/infinity1/config';
 import infinity1_ticker from '@/services/api/infinity1/ticker';
@@ -12,19 +16,58 @@ import infinity1_private_ugc from '@/services/api/infinity1/private-ugc';
 import infinity1_public_ugc from '@/services/api/infinity1/public-ugc';
 import infinity1_stubs from '@/services/api/infinity1/stubs';
 
+import infinity2_config from '@/services/api/infinity2/config';
+import infinity2_geoip from '@/services/api/infinity2/geoip';
+import infinity2_ugc from '@/services/api/infinity2/ugc';
+import infinity2_profiles from '@/services/api/infinity2/profiles';
+import infinity2_leaderboards from '@/services/api/infinity2/leaderboards';
+import infinity2_ticker from '@/services/api/infinity2/ticker';
+import infinity2_stubs from '@/services/api/infinity2/stubs';
+
 import { config } from '@/config_manager';
 
 const {
     http: { port },
 } = config;
+
 const app = express();
 const api = express.Router();
 
+app.use(morgan('dev'));
+
 // * This is an annoying thing, but the profiles end point needs the raw body. It must be registered before express.json() so that it's own handler can get the raw body
 api.use(infinity1_profiles);
+api.use(infinity2_profiles);
 
 LOG_INFO('Setting up Middleware');
-app.use(morgan('dev'));
+
+// * Disney Infinity 1.0 Toyboxes
+
+app.use(
+    express.raw({
+        limit: '50mb',
+        type: 'multipart/form-data',
+    })
+);
+
+// * Disney Infinity 2.0 Profile Unlocks
+
+app.use(
+    express.raw({
+        limit: '50mb',
+        type: 'application/vnd.disney.infinity.unlocks+content-stream',
+    })
+);
+
+// * Disney Infinity 2.0 Toyboxes
+app.use(
+    express.raw({
+        limit: '50mb',
+        type: 'multipart/vnd.disney.infinity.toybox+form-data',
+    })
+);
+
+// * Standard responses
 app.use(
     express.json({
         limit: '50mb',
@@ -33,21 +76,30 @@ app.use(
         },
     })
 );
-app.use(
-    express.raw({
-        limit: '50mb',
-        type: 'multipart/form-data',
-    })
-);
+
+// * Cleanspeak
+
+app.use(express.urlencoded({ extended: true }));
 
 LOG_INFO(`Setting up routes`);
+api.use(authentication_v1);
+api.use(authentication_v2);
+api.use(friends);
+api.use(cleanspeak);
+
 api.use(infinity1_config);
 api.use(infinity1_ticker);
-api.use(authentication);
 api.use(infinity1_geoip);
 api.use(infinity1_private_ugc);
 api.use(infinity1_public_ugc);
 api.use(infinity1_stubs);
+
+api.use(infinity2_config);
+api.use(infinity2_geoip);
+api.use(infinity2_ugc);
+api.use(infinity2_leaderboards);
+api.use(infinity2_ticker);
+api.use(infinity2_stubs);
 
 app.use(api);
 
