@@ -23,9 +23,7 @@ router.get('/v2/ticker/:region/:language', async (request: express.Request, resp
         response.json({});
     }
 
-    response.json({
-        TickerEntries,
-    });
+    response.json(TickerEntries);
 });
 
 export default router;

@@ -49,7 +49,7 @@ async function accountMiddleware(request: express.Request, response: express.Res
 
         if (!account) {
             response.status(401).json({ message: 'Invalid token' });
-            return;
+            return next();
         }
 
         request.account = account;

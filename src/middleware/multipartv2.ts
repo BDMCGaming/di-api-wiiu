@@ -21,7 +21,7 @@ async function multipartv2Middleware(request: express.Request, response: express
 
         request.body = {
             losslessArgs: parse(toyboxInput.data.toString()),
-            args: JSON.parse(toyboxInput.data.toString())
+            args: JSON.parse(toyboxInput.data.toString()),
         };
 
         request.screenshotArgs = JSON.parse(screenshotArgsInput.data.toString());

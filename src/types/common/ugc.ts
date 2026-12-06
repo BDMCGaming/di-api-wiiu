@@ -1,6 +1,6 @@
 // * User-facing type for Infinity 2.0
 
-export interface userInfinity2UGC {
+export interface userUGC {
     _id: string;
     name: string;
     desc: string;
