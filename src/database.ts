@@ -12,10 +12,14 @@ import { HydratedUGCDocument } from '@/types/mongoose/ugc';
 import { UGC } from '@/models/ugc';
 import { userInfinity1Toybox } from '@/types/common/infinity-1-toybox';
 import { HydratedInfinity1ProfileDocument, Infinity1Profile } from '@/models/infinity-1-profile';
-import { userInfinity2UGC } from '@/types/common/infinity-2-ugc';
+import { userUGC } from '@/types/common/ugc';
 import { FriendEntry, HydratedFriendEntryDocument } from '@/models/friend-entry';
 import { HydratedLeaderboardEntryDocument } from '@/types/mongoose/leaderboard-entry';
 import { LeaderboardEntry } from '@/models/leaderboard-entry';
+import { HydratedServerMessageDocument } from '@/types/mongoose/server-message';
+import { userMessageRecord } from '@/types/common/message-record';
+import { ServerMessage } from '@/models/server-message';
+import { backendUGCSearchQuery } from '@/types/mongoose/ugc-search-query';
 
 const connection_string: string = config.mongoose.connection_string;
 
@@ -131,12 +135,12 @@ export async function getFriends(swid: string): Promise<HydratedFriendEntryDocum
 export async function getFriendSwids(swid: string): Promise<string[]> {
     verifyConnected();
 
-    const friends: HydratedFriendEntryDocument[] = await FriendEntry.find({ swid1: swid }).exec();
+    const friends: HydratedFriendEntryDocument[] = await FriendEntry.find({ swid2: swid }).exec();
 
     let friendArray: string[] = [];
 
     for (const friend of friends) {
-        friendArray.push(friend.swid2);
+        friendArray.push(friend.swid1);
     }
 
     return friendArray;
@@ -270,25 +274,39 @@ export async function getInfinity1ProfileBySWID(swid: string): Promise<HydratedI
     return profile;
 }
 
-export async function getInfinity2UGCList(page: number, pageSize: number, swid: string, scope: string, versions: number[], types: string[], genres: number[], character: number[], ability: number[]): Promise<[number, userInfinity2UGC[]]> {
+export async function getUGCList(page: number, pageSize: number, swid: string, scope: string, versions: number[], types: string[], genres: number[], character: number[], ability: number[]): Promise<[number, userUGC[]]> {
     verifyConnected();
     let queryResults: HydratedUGCDocument[] = [];
 
     if (scope == 'Private') {
+        const query: backendUGCSearchQuery = { version: { $in: versions }, _creatorID: swid, type: { $in: types }, scope: 'Private' };
+
+        if (genres.length !== 0) {
+            query.genres = { $elemMatch: { $in: genres } };
+        }
+
+        if (character.length !== 0) {
+            query.characters_needed = { $elemMatch: { $in: character } };
+        }
+
+        if (ability.length !== 0) {
+            query.abilities_needed = { $elemMatch: { $in: ability } };
+        }
+
         try {
             queryResults = await UGC.find()
                 .skip(pageSize * (page - 1))
                 .limit(pageSize)
-                .where({ version: { $in: versions }, _creatorID: swid, type: { $in: types }, scope: 'Private' })
+                .where(query)
                 .exec();
 
-            const totalCount = await UGC.countDocuments({ version: { $in: versions }, _creatorID: swid, type: { $in: types }, scope: 'Private' });
+            const totalCount = await UGC.countDocuments(query);
 
-            let toyboxes: userInfinity2UGC[] = [];
+            let toyboxes: userUGC[] = [];
 
             for (let i = 0; i < queryResults.length; i++) {
                 const queryResult = queryResults[i];
-                const toybox: userInfinity2UGC = {
+                const toybox: userUGC = {
                     _id: queryResult.id,
                     name: queryResult.name,
                     desc: queryResult.description,
@@ -324,27 +342,40 @@ export async function getInfinity2UGCList(page: number, pageSize: number, swid: 
             return [0, []];
         }
     } else if (scope === 'Public') {
+        const query: backendUGCSearchQuery = { version: { $in: versions }, type: { $in: types }, scope: 'Public' };
+
+        if (genres.length !== 0) {
+            query.genres = { $elemMatch: { $in: genres } };
+        }
+
+        if (character.length !== 0) {
+            query.characters_needed = { $elemMatch: { $in: character } };
+        }
+
+        if (ability.length !== 0) {
+            query.abilities_needed = { $elemMatch: { $in: ability } };
+        }
         try {
             queryResults = await UGC.find()
                 .skip(pageSize * (page - 1))
                 .limit(pageSize)
-                .where({ version: { $in: versions }, type: { $in: types }, scope: 'Public' })
+                .where(query)
                 .exec();
 
-            const totalCount = await UGC.countDocuments({ version: { $in: versions }, type: { $in: types }, scope: 'Public' });
+            const totalCount = await UGC.countDocuments(query);
 
-            let toyboxes: userInfinity2UGC[] = [];
+            let toyboxes: userUGC[] = [];
 
             for (let i = 0; i < queryResults.length; i++) {
                 const queryResult = queryResults[i];
 
                 let canUserLike = true;
 
-                if (queryResult.likes.includes(swid)) {
+                if (queryResult.likes.includes(swid) || queryResult._creatorID === swid) {
                     canUserLike = false;
                 }
 
-                const toybox: userInfinity2UGC = {
+                const toybox: userUGC = {
                     _id: queryResult.id,
                     name: queryResult.name,
                     desc: queryResult.description,
@@ -379,28 +410,51 @@ export async function getInfinity2UGCList(page: number, pageSize: number, swid: 
             LOG_ERROR(`Error while fetching public toyboxes: ${error}`);
             return [0, []];
         }
-    } else if (scope === 'Friends') {
+    }
+
+    return [0, []];
+}
+
+export async function getUGCListBySwid(page: number, pageSize: number, creatorSwid: string, senderSwid: string, scope: string, versions: number[], types: string[], genres: number[], character: number[], ability: number[]): Promise<[number, userUGC[]]> {
+    verifyConnected();
+    let queryResults: HydratedUGCDocument[] = [];
+
+    if (scope === 'Friends') {
+        const query: backendUGCSearchQuery = { version: { $in: versions }, _creatorID: creatorSwid, type: { $in: types }, scope: 'Private', visible_to_friends: true };
+
+        if (genres.length !== 0) {
+            query.genres = { $elemMatch: { $in: genres } };
+        }
+
+        if (character.length !== 0) {
+            query.characters_needed = { $elemMatch: { $in: character } };
+        }
+
+        if (ability.length !== 0) {
+            query.abilities_needed = { $elemMatch: { $in: ability } };
+        }
+
         try {
             queryResults = await UGC.find()
                 .skip(pageSize * (page - 1))
                 .limit(pageSize)
-                .where({ version: { $in: versions }, _creatorID: swid, type: { $in: types }, scope: 'Private', visible_to_friends: true })
+                .where(query)
                 .exec();
 
-            const totalCount = await UGC.countDocuments({ version: { $in: versions }, _creatorID: swid, type: { $in: types }, scope: 'Private' });
+            const totalCount = await UGC.countDocuments(query);
 
-            let toyboxes: userInfinity2UGC[] = [];
+            let toyboxes: userUGC[] = [];
 
             for (let i = 0; i < queryResults.length; i++) {
                 const queryResult = queryResults[i];
 
                 let canUserLike = true;
 
-                if (queryResult.likes.includes(swid)) {
+                if (queryResult.likes.includes(senderSwid) || queryResult._creatorID === senderSwid) {
                     canUserLike = false;
                 }
 
-                const toybox: userInfinity2UGC = {
+                const toybox: userUGC = {
                     _id: queryResult.id,
                     name: queryResult.name,
                     desc: queryResult.description,
@@ -432,12 +486,144 @@ export async function getInfinity2UGCList(page: number, pageSize: number, swid: 
             }
             return [totalCount, toyboxes];
         } catch (error) {
-            LOG_ERROR(`Error while fetching private toyboxes of user ${swid}: ${error}`);
+            LOG_ERROR(`Error while fetching private toyboxes of user ${creatorSwid}: ${error}`);
+            return [0, []];
+        }
+    } else {
+        const query: backendUGCSearchQuery = { version: { $in: versions }, _creatorID: creatorSwid, type: { $in: types }, scope: 'Public' };
+
+        if (genres.length !== 0) {
+            query.genres = { $elemMatch: { $in: genres } };
+        }
+
+        if (character.length !== 0) {
+            query.characters_needed = { $elemMatch: { $in: character } };
+        }
+
+        if (ability.length !== 0) {
+            query.abilities_needed = { $elemMatch: { $in: ability } };
+        }
+
+        try {
+            queryResults = await UGC.find()
+                .skip(pageSize * (page - 1))
+                .limit(pageSize)
+                .where(query)
+                .exec();
+
+            const totalCount = await UGC.countDocuments(query);
+
+            let toyboxes: userUGC[] = [];
+
+            for (let i = 0; i < queryResults.length; i++) {
+                const queryResult = queryResults[i];
+
+                let canUserLike = true;
+
+                if (queryResult.likes.includes(senderSwid) || queryResult._creatorID === senderSwid) {
+                    canUserLike = false;
+                }
+
+                const toybox: userUGC = {
+                    _id: queryResult.id,
+                    name: queryResult.name,
+                    desc: queryResult.description,
+                    _creatorId: queryResult._creatorID,
+                    creator_display_name: queryResult.creator_display_name,
+                    creator_platform_name: queryResult.creator_platform_name,
+                    type: queryResult.type,
+                    last_update_time: queryResult.last_updated,
+                    creation_time: queryResult.creation_date,
+                    version: queryResult.version,
+                    likes: {
+                        count: queryResult.likes.length,
+                    },
+                    downloads: {
+                        count: queryResult.download_count,
+                    },
+                    shared: queryResult.visible_to_friends,
+                    user_can_like: canUserLike,
+                    hasTextToy: queryResult.has_text_toy,
+                    leaderboard_id: queryResult.leaderboard_info.leaderboard_id,
+                    platform_performance: {
+                        performance: 95,
+                    },
+                    _status: 3,
+                    genres: queryResult.genres,
+                };
+
+                toyboxes.push(toybox);
+            }
+            return [totalCount, toyboxes];
+        } catch (error) {
+            LOG_ERROR(`Error while fetching private toyboxes of user ${creatorSwid}: ${error}`);
             return [0, []];
         }
     }
+}
 
-    return [0, []];
+export async function getUGCListByTextQuery(page: number, pageSize: number, textQuery: string, swid: string, genres: number[], character: number[], ability: number[]): Promise<[number, userUGC[]]> {
+    verifyConnected();
+
+    const textQueryReplaced = RegExp.escape(textQuery);
+
+    const query: backendUGCSearchQuery = { scope: 'Public', version: { $in: [2, 3] }, $or: [{ name: { $regex: textQueryReplaced } }, { description: { $regex: textQueryReplaced } }] };
+
+    try {
+        const queryResults = await UGC.find(query)
+            .skip(pageSize * (page - 1))
+            .limit(pageSize)
+            .exec();
+
+        const totalCount = await UGC.countDocuments(query);
+
+        let toyboxes: userUGC[] = [];
+
+        for (let i = 0; i < queryResults.length; i++) {
+            const queryResult = queryResults[i];
+
+            let canUserLike = true;
+
+            if (queryResult.likes.includes(swid)) {
+                canUserLike = false;
+            }
+
+            const toybox: userUGC = {
+                _id: queryResult.id,
+                name: queryResult.name,
+                desc: queryResult.description,
+                _creatorId: queryResult._creatorID,
+                creator_display_name: queryResult.creator_display_name,
+                creator_platform_name: queryResult.creator_platform_name,
+                type: queryResult.type,
+                last_update_time: queryResult.last_updated,
+                creation_time: queryResult.creation_date,
+                version: queryResult.version,
+                likes: {
+                    count: queryResult.likes.length,
+                },
+                downloads: {
+                    count: queryResult.download_count,
+                },
+                shared: queryResult.visible_to_friends,
+                user_can_like: canUserLike,
+                hasTextToy: queryResult.has_text_toy,
+                leaderboard_id: queryResult.leaderboard_info.leaderboard_id,
+                platform_performance: {
+                    performance: 95,
+                },
+                _status: 3,
+                genres: queryResult.genres,
+            };
+
+            toyboxes.push(toybox);
+        }
+
+        return [totalCount, toyboxes];
+    } catch (error) {
+        LOG_ERROR(`Error while fetching toyboxes with query '${query}': ${error}`);
+        return [0, []];
+    }
 }
 
 export async function getLeaderboardEntriesByLeaderboardID(leaderboardID: string): Promise<HydratedLeaderboardEntryDocument[] | null> {
@@ -472,6 +658,46 @@ export async function getFriendsLeaderboardEntriesByLeaderboardID(leaderboardID:
         return queryResults;
     } catch (error) {
         LOG_ERROR(`Error while fetching friend leaderboard entries for leaderboard ${leaderboardID} and user ${account.swid}: ${error}`);
+        return null;
+    }
+}
+
+export async function getServerMessagesRecords(swid: string, limit: number): Promise<userMessageRecord[] | null> {
+    verifyConnected();
+
+    try {
+        const queryResults: HydratedServerMessageDocument[] = await ServerMessage.find().limit(limit).where({ message_recipient: swid }).exec();
+
+        let messageRecords: userMessageRecord[] = [];
+        for (let i = 0; i < queryResults.length; i++) {
+            const message: HydratedServerMessageDocument = queryResults[i];
+
+            let messageSubject = {
+                subject: message.message_subject,
+                target_platform: '',
+            };
+
+            if (message.platform) {
+                messageSubject.target_platform = message.platform;
+            }
+
+            const messageSubjectJSON = JSON.stringify(messageSubject);
+
+            const messageRecord: userMessageRecord = {
+                subject: messageSubjectJSON,
+                id: message.message_id,
+                flags: {
+                    read: message.read,
+                },
+                dateReceived: String(Number(message.date_sent)),
+            };
+
+            messageRecords.push(messageRecord);
+        }
+
+        return messageRecords;
+    } catch (error) {
+        LOG_ERROR(`Error while fetching inbox of user ${swid}: ${error}`);
         return null;
     }
 }

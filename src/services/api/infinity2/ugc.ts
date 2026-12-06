@@ -2,7 +2,7 @@ import express from 'express';
 import { HydratedUGCDocument } from '@/types/mongoose/ugc';
 import { UGC } from '@/models/ugc';
 import { getCDNFileStream, uploadCDNAsset } from '@/util';
-import { connection as databaseConnection, getFriendSwids, getInfinity2UGCList, getUGCByID } from '@/database';
+import { connection as databaseConnection, getFriendSwids, getUGCList, getUGCByID, getUGCListBySwid } from '@/database';
 import moment from 'moment';
 import accountMiddleware from '@/middleware/account';
 import multipartV2Middleware from '@/middleware/multipartv2';
@@ -11,6 +11,7 @@ import { ReadStream } from 'fs';
 import { LOG_ERROR } from '@/logger';
 import pako from 'pako';
 import { parse, stringify } from 'lossless-json';
+import { sendToyboxCreationMessageToFriends } from '@/inbox-utils';
 
 const router: express.Router = express.Router();
 
@@ -64,14 +65,14 @@ router.get('/v2/ugc/wiiu/private/toybox', accountMiddleware, async (request: exp
             return response.status(403).send();
         }
 
-        const [totalCount, items] = await getInfinity2UGCList(page, pageSize, String(request.query.creators), 'Friends', versionArray, typeArray, [], [], []);
+        const [totalCount, items] = await getUGCListBySwid(page, pageSize, String(request.query.creators), request.account!.swid, 'Friends', versionArray, typeArray, [], [], []);
 
         items.sort((a, b) => a.name.localeCompare(b.name));
 
         return response.json({ page_size: pageSize, page_count: 1, total_items: totalCount, items });
     }
 
-    const [totalCount, items] = await getInfinity2UGCList(page, pageSize, request.account!.swid, 'Private', versionArray, typeArray, [], [], []);
+    const [totalCount, items] = await getUGCList(page, pageSize, request.account!.swid, 'Private', versionArray, typeArray, [], [], []);
 
     items.sort((a, b) => a.name.localeCompare(b.name));
 
@@ -251,6 +252,8 @@ router.post('/v2/ugc/wiiu/private/toybox', accountMiddleware, multipartV2Middlew
 
         return response.status(503).send();
     }
+
+    await sendToyboxCreationMessageToFriends(ugc.name, ugc.creator_platform_name, request.account!.swid, 'wiiu', 'Friends');
 
     return response.json({ _id: ugc.id, _creatorID: ugc._creatorID, name: ugc.name, desc: ugc.description, shared: ugc.visible_to_friends, creation_time: ugc.creation_date, object_counts: ugc.object_counts });
 });
@@ -637,7 +640,7 @@ router.get('/v2/ugc/wiiu/public/toybox', accountMiddleware, async (request: expr
     let versionArray = versions.split(',').map((version) => Number(version));
     let typeArray = types.split(',');
 
-    let [totalCount, items] = await getInfinity2UGCList(page, pageSize, request.account!.swid, 'Public', versionArray, typeArray, [], [], []);
+    let [totalCount, items] = await getUGCList(page, pageSize, request.account!.swid, 'Public', versionArray, typeArray, [], [], []);
 
     switch (sortField) {
         case 'name':
@@ -702,7 +705,7 @@ router.get('/v2/ugc/wiiu/public/toybox/trending', accountMiddleware, async (requ
     let versionArray = versions.split(',').map((version) => Number(version));
     let typeArray = types.split(',');
 
-    let [totalCount, items] = await getInfinity2UGCList(page, pageSize, request.account!.swid, 'Public', versionArray, typeArray, [], [], []);
+    let [totalCount, items] = await getUGCList(page, pageSize, request.account!.swid, 'Public', versionArray, typeArray, [], [], []);
 
     switch (sortField) {
         case 'name':
@@ -893,6 +896,8 @@ router.post('/v2/ugc/wiiu/public/toybox', accountMiddleware, multipartV2Middlewa
 
         return response.status(503).send();
     }
+
+    await sendToyboxCreationMessageToFriends(ugc.name, ugc.creator_platform_name, request.account!.swid, null, 'Public');
 
     return response.json({ _id: ugc.id, _creatorID: ugc._creatorID, name: ugc.name, desc: ugc.description, shared: ugc.visible_to_friends, creation_time: ugc.creation_date, object_counts: ugc.object_counts });
 });

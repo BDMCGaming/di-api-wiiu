@@ -149,7 +149,7 @@ vite.config.ts.timestamp-*
 .turbo
 
 # Other
-cdn/
+/cdn/
 ERRORS1.txt
 ERRORS2.txt
-ERROR3.txt
+ERRORS3.txt

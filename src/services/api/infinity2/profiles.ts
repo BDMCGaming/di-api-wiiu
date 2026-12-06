@@ -40,7 +40,7 @@ router.get('/v2/profile/wiiu/platforms', accountMiddleware, async (request: expr
 
 /**
  * [PUT]
- * Replacement for: https://api.disney.com/infinity/profilew/v2/wiiu/unlocks
+ * Replacement for: https://api.disney.com/infinity/profile/v2/wiiu/unlocks
  * Description: Unknown use case. Potentially used for Disney to show unlocked figures on their website?
  */
 

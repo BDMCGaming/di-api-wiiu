@@ -37,6 +37,14 @@ const accountSchema = new Schema<dAccount, accountModel, dAccountMethods>({
             display_name: String, // * Nintendo Network ID username
         },
     },
+    banned: {
+        is_banned: {
+            type: Boolean,
+            default: false,
+        },
+        reason: String,
+        time_of_ban: String,
+    },
 });
 
 accountSchema.method('generateSWID', async function generateSWID(): Promise<void> {

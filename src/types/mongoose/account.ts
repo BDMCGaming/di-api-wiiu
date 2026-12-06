@@ -27,6 +27,11 @@ export interface dAccount {
             display_name: string;
         };
     };
+    banned: {
+        is_banned: Boolean;
+        reason: String;
+        time_of_ban: String;
+    };
 }
 
 export interface dAccountMethods {
