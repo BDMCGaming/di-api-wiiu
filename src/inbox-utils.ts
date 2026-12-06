@@ -1,6 +1,5 @@
 import { ServerMessage } from '@/models/server-message';
 import { getFriendSwids } from '@/database';
-import { Account } from '@/models/account';
 import { verifyConnected } from '@/database';
 
 export async function sendToyboxCreationMessageToFriends(toyboxName: string, creatorDisplayName: string, creatorSWID: string, creatorPlatform: string | null, toyboxVisibility: string): Promise<void> {

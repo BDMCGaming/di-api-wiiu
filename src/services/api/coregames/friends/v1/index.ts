@@ -53,7 +53,7 @@ router.get('/coregames/friends/v1', accountMiddleware, async (request: express.R
         return response.json({ total_count: 0, items: [] });
     }
 
-    let items: { network_id: String; network_name: String; swid: String; disney_name: String }[] = [];
+    const items: { network_id: string; network_name: string; swid: string; disney_name: string }[] = [];
 
     for (const friend of friends) {
         const account = await getAccountBySWID(friend.swid2);

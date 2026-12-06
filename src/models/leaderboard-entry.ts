@@ -1,5 +1,5 @@
 import mongoose from 'mongoose';
-import { HydratedLeaderboardEntryDocument, dLeaderboardEntry, dLeaderboardEntryMethods, LeaderboardEntryModel } from '@/types/mongoose/leaderboard-entry';
+import { dLeaderboardEntry, dLeaderboardEntryMethods, LeaderboardEntryModel } from '@/types/mongoose/leaderboard-entry';
 
 const LeaderboardEntrySchema = new mongoose.Schema<dLeaderboardEntry, LeaderboardEntryModel, dLeaderboardEntryMethods>({
     leaderboardID: String,

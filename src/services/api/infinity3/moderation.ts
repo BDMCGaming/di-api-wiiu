@@ -50,7 +50,7 @@ router.post('/v3/moderation/flag', infinity3AccountMiddleware, async (request: e
         return response.status(400).send();
     }
 
-    let reportReason: string = '';
+    let reportReason: string;
 
     switch (originalReportReason) {
         case 'offense':
@@ -82,8 +82,8 @@ router.post('/v3/moderation/flag', infinity3AccountMiddleware, async (request: e
         resolved: false,
     });
 
-    report.generateID;
-    report.save();
+    await report.generateID;
+    await report.save();
 
     return response.status(200).send();
 });

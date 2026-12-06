@@ -28,9 +28,9 @@ export interface dAccount {
         };
     };
     banned: {
-        is_banned: Boolean;
-        reason: String;
-        time_of_ban: String;
+        is_banned: boolean;
+        reason: string;
+        time_of_ban: string;
     };
 }
 

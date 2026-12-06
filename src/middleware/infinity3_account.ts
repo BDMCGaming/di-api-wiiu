@@ -8,8 +8,7 @@ async function infinity3AccountMiddleware(request: express.Request, response: ex
         return;
     }
 
-    let parts: string[] = [];
-    parts = authHeader.split(', ');
+    const parts = authHeader.split(', ');
 
     if (parts.length === 1) {
         // * Likely a header from UMFrontier, only contains Bearer. Check for it here.

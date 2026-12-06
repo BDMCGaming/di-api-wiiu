@@ -10,7 +10,7 @@ import { Readable } from 'stream';
 import { ReadStream } from 'fs';
 import { LOG_ERROR } from '@/logger';
 import pako from 'pako';
-import { parse, stringify } from 'lossless-json';
+import { stringify } from 'lossless-json';
 import { sendToyboxCreationMessageToFriends } from '@/inbox-utils';
 
 const router: express.Router = express.Router();
@@ -146,7 +146,7 @@ router.post('/v2/ugc/wiiu/private/toybox', accountMiddleware, multipartV2Middlew
         return response.status(400).send();
     }
 
-    if (toybox.setheader === undefined || toybox.setbody === undefined || !toybox.slot0 === undefined || !toybox.slotheader === undefined) {
+    if (!toybox.setheader || !toybox.setbody || !toybox.slot0 || !toybox.slotheader) {
         return response.status(400).send();
     }
 
@@ -325,7 +325,7 @@ router.put('/v2/ugc/wiiu/private/toybox/:id', accountMiddleware, multipartV2Midd
         return response.status(400).send();
     }
 
-    if (toybox.setheader === undefined || toybox.setbody === undefined || !toybox.slot0 === undefined || !toybox.slotheader === undefined) {
+    if (!toybox.setheader || !toybox.setbody || !toybox.slot0 || !toybox.slotheader) {
         return response.status(400).send();
     }
 
@@ -608,9 +608,9 @@ router.get('/v2/ugc/wiiu/public/toybox', accountMiddleware, async (request: expr
     let versions = String(request.query.versions);
     const types = String(request.query.types);
     // TODO - Implement filters with the variables below
-    let genres = String(request.query.genres);
-    let character = String(request.query.igps);
-    let ability = String(request.query.abilities);
+    const genres = String(request.query.genres);
+    const characters = String(request.query.igps);
+    const abilities = String(request.query.abilities);
 
     if (!page) {
         return response.status(400).send();
@@ -637,10 +637,32 @@ router.get('/v2/ugc/wiiu/public/toybox', accountMiddleware, async (request: expr
         return response.status(400).send();
     }
 
-    let versionArray = versions.split(',').map((version) => Number(version));
-    let typeArray = types.split(',');
+    const versionArray = versions.split(',').map((version) => Number(version));
+    const typeArray = types.split(',');
 
-    let [totalCount, items] = await getUGCList(page, pageSize, request.account!.swid, 'Public', versionArray, typeArray, [], [], []);
+    let genresArray: number[] = [];
+    let characterArray: number[] = [];
+    let abilitiesArray: number[] = [];
+
+    if (genres) {
+        genresArray = String(genres)
+            .split(',')
+            .map((genre) => Number(genre));
+    }
+
+    if (characters) {
+        characterArray = String(characters)
+            .split(',')
+            .map((character) => Number(character));
+    }
+
+    if (abilities) {
+        abilitiesArray = String(abilities)
+            .split(',')
+            .map((ability) => Number(ability));
+    }
+
+    const [totalCount, items] = await getUGCList(page, pageSize, request.account!.swid, 'Public', versionArray, typeArray, genresArray, characterArray, abilitiesArray);
 
     switch (sortField) {
         case 'name':
@@ -673,9 +695,9 @@ router.get('/v2/ugc/wiiu/public/toybox/trending', accountMiddleware, async (requ
     let versions = String(request.query.versions);
     const types = String(request.query.types);
     // TODO - Implement filters with the variables below
-    let genres = String(request.query.genres);
-    let character = String(request.query.igps);
-    let ability = String(request.query.abilities);
+    const genres = String(request.query.genres);
+    const characters = String(request.query.igps);
+    const abilities = String(request.query.abilities);
 
     if (!page) {
         return response.status(400).send();
@@ -702,10 +724,32 @@ router.get('/v2/ugc/wiiu/public/toybox/trending', accountMiddleware, async (requ
         return response.status(400).send();
     }
 
-    let versionArray = versions.split(',').map((version) => Number(version));
-    let typeArray = types.split(',');
+    const versionArray = versions.split(',').map((version) => Number(version));
+    const typeArray = types.split(',');
 
-    let [totalCount, items] = await getUGCList(page, pageSize, request.account!.swid, 'Public', versionArray, typeArray, [], [], []);
+    let genresArray: number[] = [];
+    let characterArray: number[] = [];
+    let abilitiesArray: number[] = [];
+
+    if (genres) {
+        genresArray = String(genres)
+            .split(',')
+            .map((genre) => Number(genre));
+    }
+
+    if (characters) {
+        characterArray = String(characters)
+            .split(',')
+            .map((character) => Number(character));
+    }
+
+    if (abilities) {
+        abilitiesArray = String(abilities)
+            .split(',')
+            .map((ability) => Number(ability));
+    }
+
+    const [totalCount, items] = await getUGCList(page, pageSize, request.account!.swid, 'Public', versionArray, typeArray, genresArray, characterArray, abilitiesArray);
 
     switch (sortField) {
         case 'name':
@@ -791,7 +835,7 @@ router.post('/v2/ugc/wiiu/public/toybox', accountMiddleware, multipartV2Middlewa
         return response.status(400).send();
     }
 
-    if (toybox.setheader === undefined || toybox.setbody === undefined || !toybox.slot0 === undefined || !toybox.slotheader === undefined) {
+    if (!toybox.setheader || !toybox.setbody || !toybox.slot0 || !toybox.slotheader) {
         return response.status(400).send();
     }
 

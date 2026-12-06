@@ -27,7 +27,7 @@ async function accountMiddleware(request: express.Request, response: express.Res
     }
 
     const authZToken = authZTokenHeader[1];
-    let account: HydratedAccountDocument | null = null;
+    let account: HydratedAccountDocument | null;
 
     account = await getAccountByToken(authZToken);
 

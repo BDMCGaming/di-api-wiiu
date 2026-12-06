@@ -4,8 +4,8 @@ import type { Model, HydratedDocument } from 'mongoose';
 export interface dFriendEntry {
     swid1: string;
     swid2: string;
-    friend_assertion_id: String;
-    friend_display_name: String;
+    friend_assertion_id: string;
+    friend_display_name: string;
 }
 
 export interface dFriendEntryMethods {}

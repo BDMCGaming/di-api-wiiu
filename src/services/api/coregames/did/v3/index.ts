@@ -4,7 +4,6 @@ import { createTokens, checkUsernameLength, checkUsernameValidCharacters, checkP
 import IP2LocationManager from '@/ip2location';
 import { Account } from '@/models/account';
 import { HydratedAccountDocument } from '@/types/mongoose/account';
-import moment from 'moment';
 import bcrypt from 'bcrypt';
 import { LOG_ERROR } from '@/logger';
 import accountMiddleware from '@/middleware/account';
@@ -136,7 +135,6 @@ const router: express.Router = express.Router();
  */
 
 router.post('/coregames/did/v3/authenticate', async (request: express.Request, response: express.Response) => {
-    
     const grantType = request.body.grant_type;
 
     if (grantType === 'assertion') {
@@ -180,13 +178,6 @@ router.post('/coregames/did/v3/authenticate', async (request: express.Request, r
         }
 
         const age = getAgeFromDate(account.date_of_birth);
-        let ageBand: string;
-
-        if (age < 18) {
-            ageBand = 'TEEN';
-        } else {
-            ageBand = 'ADULT';
-        }
 
         let location = request.ip ? IP2LocationManager.lookup(request.ip) : undefined;
 
@@ -194,14 +185,14 @@ router.post('/coregames/did/v3/authenticate', async (request: express.Request, r
             location = IP2LocationManager.lookup(request.ip);
         }
 
-        let countryCode = ''
+        let countryCode: string;
         if (!location || location.countryLong == '-') {
-            countryCode = 'US'
+            countryCode = 'US';
         } else {
-            countryCode = countryIsoCode.get(location.countryShort) ?? 'US'
+            countryCode = countryIsoCode.get(location.countryShort) ?? 'US';
         }
 
-        const [accessToken, expirationDate, refreshToken] = await createTokens(account.swid); 
+        const [accessToken, refreshToken] = await createTokens(account.swid);
 
         return response.json({
             access_token: accessToken,
@@ -217,9 +208,8 @@ router.post('/coregames/did/v3/authenticate', async (request: express.Request, r
             login_username: account.connections.nintendo.display_name,
             countryCodeDetected: countryCode,
             gender: account.gender,
-            proposedStatus: 'accepted'
+            proposedStatus: 'accepted',
         });
-
     } else if (grantType === 'password') {
         const username = request.body.username as string;
         const password = request.body.password as string;
@@ -277,33 +267,26 @@ router.post('/coregames/did/v3/authenticate', async (request: express.Request, r
         }
 
         const age = getAgeFromDate(account.date_of_birth);
-        let ageBand: string;
-
-        if (age < 18) {
-            ageBand = 'TEEN';
-        } else {
-            ageBand = 'ADULT';
-        }
 
         account.connections.nintendo.id = assertionID;
         account.connections.nintendo.display_name = assertionDisplayName;
 
-        account.save();
-        
+        await account.save();
+
         let location = request.ip ? IP2LocationManager.lookup(request.ip) : undefined;
 
         if (request.ip) {
             location = IP2LocationManager.lookup(request.ip);
         }
 
-        let countryCode = ''
+        let countryCode: string;
         if (!location || location.countryLong == '-') {
-            countryCode = 'US'
+            countryCode = 'US';
         } else {
-            countryCode = countryIsoCode.get(location.countryShort) ?? 'US'
+            countryCode = countryIsoCode.get(location.countryShort) ?? 'US';
         }
 
-        const [accessToken, expirationDate, refreshToken] = await createTokens(account.swid);
+        const [accessToken, refreshToken] = await createTokens(account.swid);
 
         return response.json({
             access_token: accessToken,
@@ -318,7 +301,7 @@ router.post('/coregames/did/v3/authenticate', async (request: express.Request, r
             login_username: username,
             countryCodeDetected: countryCode,
             gender: account.gender,
-            proposedStatus: 'accepted'
+            proposedStatus: 'accepted',
         });
     } else {
         return response.status(400).json({ code: '110', name: 'APP.GRANT_TYPE_UNKNOWN' });
@@ -407,19 +390,18 @@ router.post('/coregames/did/v3/create', async (request: express.Request, respons
     }
 
     const age = getAgeFromDate(dateOfBirth);
-    let ageBand: string;
     let location = request.ip ? IP2LocationManager.lookup(request.ip) : undefined;
 
     if (request.ip) {
         location = IP2LocationManager.lookup(request.ip);
     }
-    
-    let countryCode = ''
+
+    let countryCode: string;
 
     if (!location || location.countryLong == '-') {
-        countryCode = 'US'
+        countryCode = 'US';
     } else {
-        countryCode = countryIsoCode.get(location.countryShort) ?? 'US'
+        countryCode = countryIsoCode.get(location.countryShort) ?? 'US';
     }
 
     if (age < 13) {
@@ -431,11 +413,7 @@ router.post('/coregames/did/v3/create', async (request: express.Request, respons
         if (location?.countryShort === 'US' && location?.region === 'Mississippi') {
             // * Mirroring logic from PretendoNetwork/account. See https://bsky.social/about/blog/08-22-2025-mississippi-hb1126 for details
             return response.json({ code: '1', name: 'APP.INVALID_DATE_OF_BIRTH' });
-            }
-    } else if (age > 13 && age < 18) {
-        ageBand = 'TEEN';
-    } else {
-        ageBand = 'ADULT';
+        }
     }
 
     if (!email) {
@@ -489,7 +467,6 @@ router.post('/coregames/did/v3/create', async (request: express.Request, respons
     // }
 
     let account: HydratedAccountDocument;
-    let swid: string;
 
     const session = await databaseConnection().startSession();
     await session.startTransaction();
@@ -522,7 +499,7 @@ router.post('/coregames/did/v3/create', async (request: express.Request, respons
         });
 
         await account.generateSWID();
-        swid = account.swid;
+
         await account.save({ session });
         await session.commitTransaction();
     } catch (error) {
@@ -533,8 +510,7 @@ router.post('/coregames/did/v3/create', async (request: express.Request, respons
         return response.status(503).json({ code: '200', name: 'SYSTEM.UNRESPONSIVE.PROFILE' });
     }
 
-
-    const [accessToken, expirationDate, refreshToken] = await createTokens(account.swid);
+    const [accessToken, refreshToken] = await createTokens(account.swid);
 
     return response.json({
         access_token: accessToken,
@@ -549,7 +525,7 @@ router.post('/coregames/did/v3/create', async (request: express.Request, respons
         login_username: username,
         countryCodeDetected: countryCode,
         gender: account.gender,
-        proposedStatus: 'accepted'
+        proposedStatus: 'accepted',
     });
 });
 
@@ -571,7 +547,7 @@ router.post('/coregames/did/v3/refresh', async (request: express.Request, respon
         return response.json({ code: '100', message: 'SECURITY.INVALID_USER' });
     }
 
-    const [accessToken, expirationDate, newRefreshToken] = await createTokens(account.swid);
+    const [accessToken, newRefreshToken] = await createTokens(account.swid);
 
     // * Decompiling shows that there are additional fields for gamespy_challenge and gamespy_token. These do not get read on Wii U aside from being cleared
 
@@ -632,25 +608,12 @@ router.post('/coregames/did/v3/check', async (request: express.Request, response
         return response.status(400).json({ code: '1', name: 'APP.INVALID_DATE_OF_BIRTH' });
     }
 
-    const ip = request.ip;
-
-    let location: { countryLong: string; countryShort: string; region: string } | null = null;
-
-    if (ip) {
-        location = IP2LocationManager.lookup(ip);
-        if (location?.countryShort === 'US' && location?.region === 'Mississippi') {
-            // * Mirroring logic from PretendoNetwork/account. See https://bsky.social/about/blog/08-22-2025-mississippi-hb1126 for details
-            return response.json({ code: '1', name: 'APP.INVALID_DATE_OF_BIRTH' });
-        }
-    }
-
-    let birthDate = `${birthYear}-${birthMonth.padStart(2, '0')}-${birthDay.padStart(2, '0')}`;
+    const birthDate = `${birthYear}-${birthMonth.padStart(2, '0')}-${birthDay.padStart(2, '0')}`;
     console.log(`${birthDate}`);
 
     const age = getAgeFromDate(birthDate);
-    let ageBand: string;
     if (age < 13) {
-        // * Block so we don't have to deal with child accounts and COPPA
+        // * Block so we don't have to deal and COPPA
         return response.json({ code: '1', name: 'APP.INVALID_DATE_OF_BIRTH' });
     }
 
@@ -664,10 +627,6 @@ router.post('/coregames/did/v3/check', async (request: express.Request, response
                 return response.json({ code: '1', name: 'APP.INVALID_DATE_OF_BIRTH' });
             }
         }
-
-        ageBand = 'TEEN';
-    } else {
-        ageBand = 'ADULT';
     }
 
     return response.json({
@@ -704,8 +663,8 @@ router.post('/coregames/did/v3/check', async (request: express.Request, response
             CLOUD_DID_CookiesPolicy_Body: 'Insert Cookies Policy here',
             CLOUD_DID_CompanyOverview: 'Insert Company Overview here',
             CLOUD_DID_ChildPrivacyPolicy: 'Mirror the child privacy policy here again???',
-            CLOUD_DID_SEAPolicy: 'What the hell is a SEA???'
-        }
+            CLOUD_DID_SEAPolicy: 'What the hell is a SEA???',
+        },
     });
 });
 

@@ -1,4 +1,4 @@
-import { Schema, Types, model } from 'mongoose';
+import { Schema, model } from 'mongoose';
 import { dUGC, dUGCMethods, UGCModel } from '@/types/mongoose/ugc';
 
 const UGCSchema = new Schema<dUGC, UGCModel, dUGCMethods>({

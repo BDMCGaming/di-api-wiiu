@@ -146,7 +146,7 @@ router.post('/v3/ugc/wiiu/private/toybox', infinity3AccountMiddleware, multipart
         return response.status(400).send();
     }
 
-    if (toybox.setheader === undefined || toybox.setbody === undefined || !toybox.slot0 === undefined || !toybox.slotheader === undefined) {
+    if (toybox.setheader || toybox.setbody || !toybox.slot0 || !toybox.slotheader) {
         return response.status(400).send();
     }
 
@@ -340,7 +340,7 @@ router.put('/v3/ugc/wiiu/private/toybox/:id', infinity3AccountMiddleware, multip
         return response.status(400).send();
     }
 
-    if (toybox.setheader === undefined || toybox.setbody === undefined || !toybox.slot0 === undefined || !toybox.slotheader === undefined) {
+    if (!toybox.setheader || !toybox.setbody || !toybox.slot0 || !toybox.slotheaders) {
         return response.status(400).send();
     }
 
@@ -626,7 +626,7 @@ router.get('/v3/ugc/wiiu/public/toybox', infinity3AccountMiddleware, async (requ
     const pageSize = request.query.page_size;
     const sortField = request.query.sort_field;
     const sortDirection = request.query.sort_direction;
-    let versions = request.query.versions;
+    const versions = request.query.versions;
     const types = request.query.types;
 
     const genres = request.query.genres;
@@ -653,10 +653,10 @@ router.get('/v3/ugc/wiiu/public/toybox', infinity3AccountMiddleware, async (requ
         return response.status(400).send();
     }
 
-    let versionArray = String(versions)
+    const versionArray = String(versions)
         .split(',')
         .map((version) => Number(version));
-    let typeArray = String(types).split(',');
+    const typeArray = String(types).split(',');
 
     let genresArray: number[] = [];
     let characterArray: number[] = [];
@@ -743,8 +743,8 @@ router.get('/v3/ugc/wiiu/public/toybox/trending', infinity3AccountMiddleware, as
         return response.status(400).send();
     }
 
-    let versionArray = versions.split(',').map((version) => Number(version));
-    let typeArray = types.split(',');
+    const versionArray = versions.split(',').map((version) => Number(version));
+    const typeArray = types.split(',');
 
     let genresArray: number[] = [];
     let characterArray: number[] = [];
@@ -768,7 +768,7 @@ router.get('/v3/ugc/wiiu/public/toybox/trending', infinity3AccountMiddleware, as
             .map((ability) => Number(ability));
     }
 
-    let [totalCount, items] = await getUGCList(page, pageSize, request.account!.swid, 'Public', versionArray, typeArray, genresArray, characterArray, abilitiesArray);
+    const [totalCount, items] = await getUGCList(page, pageSize, request.account!.swid, 'Public', versionArray, typeArray, genresArray, characterArray, abilitiesArray);
 
     switch (sortField) {
         case 'name':
@@ -798,37 +798,11 @@ router.get('/v3/ugc/wiiu/public/toybox/search', infinity3AccountMiddleware, asyn
     const query = String(request.query.term);
     const supports = request.query.supports;
 
-    const genres = request.query.genres;
-    const characters = request.query.igps;
-    const abilities = request.query.abilities;
-
     if (!page || !pageSize || !query || !supports) {
         return response.status(400).send();
     }
 
-    let genresArray: number[] = [];
-    let characterArray: number[] = [];
-    let abilitiesArray: number[] = [];
-
-    if (genres) {
-        genresArray = String(genres)
-            .split(',')
-            .map((genre) => Number(genre));
-    }
-
-    if (characters) {
-        characterArray = String(characters)
-            .split(',')
-            .map((character) => Number(character));
-    }
-
-    if (abilities) {
-        abilitiesArray = String(abilities)
-            .split(',')
-            .map((ability) => Number(ability));
-    }
-
-    let [totalCount, items] = await getUGCListByTextQuery(page, pageSize, query, request.account!.swid, genresArray, characterArray, abilitiesArray);
+    const [totalCount, items] = await getUGCListByTextQuery(page, pageSize, query, request.account!.swid);
 
     return response.json({ page_size: pageSize, page_count: 1, total_items: totalCount, items });
 });
@@ -899,7 +873,7 @@ router.post('/v3/ugc/wiiu/public/toybox', infinity3AccountMiddleware, multipartV
         return response.status(400).send();
     }
 
-    if (toybox.setheader === undefined || toybox.setbody === undefined || !toybox.slot0 === undefined || !toybox.slotheader === undefined) {
+    if (!toybox.setheader || !toybox.setbody || !toybox.slot0 || !toybox.slotheader) {
         return response.status(400).send();
     }
 

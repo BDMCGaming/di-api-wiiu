@@ -33,7 +33,7 @@ import infinity3_ticker from '@/services/api/infinity3/ticker';
 import infinity3_moderation from '@/services/api/infinity3/moderation';
 import infinity3_frontier from '@/services/api/infinity3/frontier';
 import infinity3_prestige from '@/services/api/infinity3/prestige_stub';
-import infinity3_stubs from'@/services/api/infinity3/stubs';
+import infinity3_stubs from '@/services/api/infinity3/stubs';
 
 import { config } from '@/config_manager';
 
@@ -43,7 +43,7 @@ const {
 
 const app = express();
 const api = express.Router();
-const cdn = express.Router();
+const _cdn = express.Router();
 
 app.use(morgan('dev'));
 
@@ -119,13 +119,12 @@ api.use(infinity3_config);
 api.use(infinity3_ugc);
 api.use(infinity3_leaderboards);
 api.use(infinity3_ticker);
-api.use(infinity3_moderation)
+api.use(infinity3_moderation);
 api.use(infinity3_frontier);
 api.use(infinity3_prestige);
 api.use(infinity3_stubs);
 
 app.use(api);
-
 
 async function main(): Promise<void> {
     // Starts the server

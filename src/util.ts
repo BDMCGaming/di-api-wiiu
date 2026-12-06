@@ -1,11 +1,10 @@
 import crypto from 'node:crypto';
 import path from 'node:path';
-import { GetObjectCommand, HeadObjectCommand, PutObjectCommand, S3 } from '@aws-sdk/client-s3';
+import { GetObjectCommand, PutObjectCommand, S3 } from '@aws-sdk/client-s3';
 import fs from 'fs-extra';
 import { config, disabledFeatures } from '@/config_manager';
 import { Readable } from 'node:stream';
 import { token } from '@/models/token';
-import { LOG_ERROR } from '@/logger';
 let s3: S3;
 
 if (!disabledFeatures.s3) {
@@ -20,9 +19,8 @@ if (!disabledFeatures.s3) {
     });
 }
 
-export async function createTokens(swid: string): Promise<[string, Date, string]> {
+export async function createTokens(swid: string): Promise<[string, string]> {
     const accessToken = crypto.createHash('sha256').update(crypto.randomBytes(16).toString('hex')).digest('hex');
-    const expirationDate = new Date(Date.now() + 3600 * 1000);
     const refreshToken = crypto.createHash('sha256').update(crypto.randomBytes(16).toString('hex')).digest('hex');
 
     await token.create({
@@ -31,7 +29,7 @@ export async function createTokens(swid: string): Promise<[string, Date, string]
         info: {
             token_type: 'access_token',
             issued: new Date(),
-            expires: new Date(Date.now() + 24 * 3600 * 1000),
+            expires: new Date(Date.now() + 3600 * 1000),
         },
     });
 
@@ -45,7 +43,7 @@ export async function createTokens(swid: string): Promise<[string, Date, string]
         },
     });
 
-    return [accessToken, expirationDate, refreshToken];
+    return [accessToken, refreshToken];
 }
 
 // * All functions and constants below are from PretendoNetwork's repositories (either account or rpg-maker-fes)
@@ -68,7 +66,7 @@ export async function getCDNFileStream(key: string): Promise<Readable | fs.ReadS
 
             return response.Body as Readable;
         }
-    } catch (error) {
+    } catch (_error) {
         return null;
     }
 }
@@ -97,7 +95,7 @@ export async function uploadCDNAsset(key: string, data: Buffer): Promise<boolean
                 })
             );
         }
-    } catch (error) {
+    } catch (_error) {
         return false;
     }
 

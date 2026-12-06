@@ -20,7 +20,7 @@ router.post('/v3/leaderboards/:id', async (request: express.Request, response: e
     const limit = request.query.limit;
     const playerDisplayName = request.body.id;
 
-    let leaderboardEntryDocuments: HydratedLeaderboardEntryDocument[] | null = null;
+    let leaderboardEntryDocuments: HydratedLeaderboardEntryDocument[] | null;
 
     if (!leaderboardID || !timeRange || friendsOnly === null || limit === null) {
         return response.status(400).send();

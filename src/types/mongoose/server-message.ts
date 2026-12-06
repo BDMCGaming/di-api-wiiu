@@ -6,7 +6,7 @@ export interface dServerMessage {
     message_recipient: string;
     platform: string | null;
     date_sent: Date;
-    read: Boolean;
+    read: boolean;
     body: string;
     image_url: string | null;
 }

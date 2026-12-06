@@ -137,7 +137,7 @@ export async function getFriendSwids(swid: string): Promise<string[]> {
 
     const friends: HydratedFriendEntryDocument[] = await FriendEntry.find({ swid2: swid }).exec();
 
-    let friendArray: string[] = [];
+    const friendArray: string[] = [];
 
     for (const friend of friends) {
         friendArray.push(friend.swid1);
@@ -175,7 +175,7 @@ export async function getTickerEntries(page: number, pageSize: number): Promise<
         }
 
         return TickerEntries;
-    } catch (error) {
+    } catch (_error) {
         LOG_ERROR(`Error while fetching news entries: $(error)`);
         return null;
     }
@@ -193,7 +193,7 @@ export async function getInfinity1UGCList(page: number, pageSize: number, swid: 
                 .where({ version: 1, creator: swid, scope: 'Private' })
                 .exec();
 
-            let toyboxes: userInfinity1Toybox[] = [];
+            const toyboxes: userInfinity1Toybox[] = [];
 
             for (let i = 0; i < queryResults.length; i++) {
                 const queryResult = queryResults[i];
@@ -221,7 +221,7 @@ export async function getInfinity1UGCList(page: number, pageSize: number, swid: 
                 .where({ version: 1, scope: 'Public' })
                 .exec();
 
-            let toyboxes: userInfinity1Toybox[] = [];
+            const toyboxes: userInfinity1Toybox[] = [];
 
             for (let i = 0; i < queryResults.length; i++) {
                 const queryResult = queryResults[i];
@@ -276,7 +276,7 @@ export async function getInfinity1ProfileBySWID(swid: string): Promise<HydratedI
 
 export async function getUGCList(page: number, pageSize: number, swid: string, scope: string, versions: number[], types: string[], genres: number[], character: number[], ability: number[]): Promise<[number, userUGC[]]> {
     verifyConnected();
-    let queryResults: HydratedUGCDocument[] = [];
+    let queryResults: HydratedUGCDocument[];
 
     if (scope == 'Private') {
         const query: backendUGCSearchQuery = { version: { $in: versions }, _creatorID: swid, type: { $in: types }, scope: 'Private' };
@@ -302,7 +302,7 @@ export async function getUGCList(page: number, pageSize: number, swid: string, s
 
             const totalCount = await UGC.countDocuments(query);
 
-            let toyboxes: userUGC[] = [];
+            const toyboxes: userUGC[] = [];
 
             for (let i = 0; i < queryResults.length; i++) {
                 const queryResult = queryResults[i];
@@ -364,7 +364,7 @@ export async function getUGCList(page: number, pageSize: number, swid: string, s
 
             const totalCount = await UGC.countDocuments(query);
 
-            let toyboxes: userUGC[] = [];
+            const toyboxes: userUGC[] = [];
 
             for (let i = 0; i < queryResults.length; i++) {
                 const queryResult = queryResults[i];
@@ -417,7 +417,7 @@ export async function getUGCList(page: number, pageSize: number, swid: string, s
 
 export async function getUGCListBySwid(page: number, pageSize: number, creatorSwid: string, senderSwid: string, scope: string, versions: number[], types: string[], genres: number[], character: number[], ability: number[]): Promise<[number, userUGC[]]> {
     verifyConnected();
-    let queryResults: HydratedUGCDocument[] = [];
+    let queryResults: HydratedUGCDocument[];
 
     if (scope === 'Friends') {
         const query: backendUGCSearchQuery = { version: { $in: versions }, _creatorID: creatorSwid, type: { $in: types }, scope: 'Private', visible_to_friends: true };
@@ -443,7 +443,7 @@ export async function getUGCListBySwid(page: number, pageSize: number, creatorSw
 
             const totalCount = await UGC.countDocuments(query);
 
-            let toyboxes: userUGC[] = [];
+            const toyboxes: userUGC[] = [];
 
             for (let i = 0; i < queryResults.length; i++) {
                 const queryResult = queryResults[i];
@@ -513,7 +513,7 @@ export async function getUGCListBySwid(page: number, pageSize: number, creatorSw
 
             const totalCount = await UGC.countDocuments(query);
 
-            let toyboxes: userUGC[] = [];
+            const toyboxes: userUGC[] = [];
 
             for (let i = 0; i < queryResults.length; i++) {
                 const queryResult = queryResults[i];
@@ -562,7 +562,7 @@ export async function getUGCListBySwid(page: number, pageSize: number, creatorSw
     }
 }
 
-export async function getUGCListByTextQuery(page: number, pageSize: number, textQuery: string, swid: string, genres: number[], character: number[], ability: number[]): Promise<[number, userUGC[]]> {
+export async function getUGCListByTextQuery(page: number, pageSize: number, textQuery: string, swid: string): Promise<[number, userUGC[]]> {
     verifyConnected();
 
     const textQueryReplaced = RegExp.escape(textQuery);
@@ -577,7 +577,7 @@ export async function getUGCListByTextQuery(page: number, pageSize: number, text
 
         const totalCount = await UGC.countDocuments(query);
 
-        let toyboxes: userUGC[] = [];
+        const toyboxes: userUGC[] = [];
 
         for (let i = 0; i < queryResults.length; i++) {
             const queryResult = queryResults[i];
@@ -668,11 +668,11 @@ export async function getServerMessagesRecords(swid: string, limit: number): Pro
     try {
         const queryResults: HydratedServerMessageDocument[] = await ServerMessage.find().limit(limit).where({ message_recipient: swid }).exec();
 
-        let messageRecords: userMessageRecord[] = [];
+        const messageRecords: userMessageRecord[] = [];
         for (let i = 0; i < queryResults.length; i++) {
             const message: HydratedServerMessageDocument = queryResults[i];
 
-            let messageSubject = {
+            const messageSubject = {
                 subject: message.message_subject,
                 target_platform: '',
             };

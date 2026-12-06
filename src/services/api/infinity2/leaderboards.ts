@@ -1,5 +1,4 @@
 import { getFriendsLeaderboardEntriesByLeaderboardID, getLeaderboardEntriesByLeaderboardID, getUGCByLeaderboardID } from '@/database';
-import accountMiddleware from '@/middleware/account';
 import { HydratedLeaderboardEntryDocument } from '@/types/mongoose/leaderboard-entry';
 import { LeaderboardEntry } from '@/models/leaderboard-entry';
 import express from 'express';
@@ -31,7 +30,7 @@ router.post('/v2/leaderboards/:id', async (request: express.Request, response: e
         return response.status(400).send();
     }
 
-    let leaderboardEntryDocuments: HydratedLeaderboardEntryDocument[] | null = null;
+    let leaderboardEntryDocuments: HydratedLeaderboardEntryDocument[] | null;
 
     if (friendsOnly === 'true') {
         leaderboardEntryDocuments = await getFriendsLeaderboardEntriesByLeaderboardID(String(leaderboardID), playerDisplayName);

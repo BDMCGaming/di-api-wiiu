@@ -4,7 +4,6 @@ import { createTokens, checkUsernameLength, checkUsernameValidCharacters, checkP
 import IP2LocationManager from '@/ip2location';
 import { Account } from '@/models/account';
 import { HydratedAccountDocument } from '@/types/mongoose/account';
-import moment from 'moment';
 import bcrypt from 'bcrypt';
 import { LOG_ERROR } from '@/logger';
 
@@ -63,7 +62,7 @@ router.post('/coregames/did/v1/authenticate', async (request: express.Request, r
             ageBand = 'ADULT';
         }
 
-        const [accessToken, expirationDate, refreshToken] = await createTokens(account.swid);
+        const [accessToken, refreshToken] = await createTokens(account.swid);
 
         // * Decompiling shows that there are additional fields for gamespy_challenge and gamespy_token. These do not get read on Wii U aside from being cleared
 
@@ -142,7 +141,7 @@ router.post('/coregames/did/v1/authenticate', async (request: express.Request, r
 
         account.save();
 
-        const [accessToken, expirationDate, refreshToken] = await createTokens(account.swid);
+        const [accessToken, refreshToken] = await createTokens(account.swid);
 
         return response.json({
             access_token: accessToken,
@@ -356,7 +355,7 @@ router.post('/coregames/did/v1/create', async (request: express.Request, respons
         return response.status(503).json({ code: '200', name: 'SYSTEM.UNRESPONSIVE.PROFILE' });
     }
 
-    const [accessToken, expirationDate, refreshToken] = await createTokens(swid);
+    const [accessToken, refreshToken] = await createTokens(swid);
 
     // * Decompiling shows that there are additional fields for gamespy_challenge and gamespy_token. These do not get read on Wii U aside from being cleared
 
@@ -389,7 +388,7 @@ router.post('/coregames/did/v1/refresh', async (request: express.Request, respon
         return response.json({ code: '100', message: 'SECURITY.INVALID_USER' });
     }
 
-    const [accessToken, expirationDate, newRefreshToken] = await createTokens(account.swid);
+    const [accessToken, newRefreshToken] = await createTokens(account.swid);
 
     // * Decompiling shows that there are additional fields for gamespy_challenge and gamespy_token. These do not get read on Wii U aside from being cleared
 

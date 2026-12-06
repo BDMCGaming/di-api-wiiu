@@ -4,7 +4,6 @@ import { createTokens, checkUsernameLength, checkUsernameValidCharacters, checkP
 import IP2LocationManager from '@/ip2location';
 import { Account } from '@/models/account';
 import { HydratedAccountDocument } from '@/types/mongoose/account';
-import moment from 'moment';
 import bcrypt from 'bcrypt';
 import { LOG_ERROR } from '@/logger';
 import accountMiddleware from '@/middleware/account';
@@ -182,7 +181,7 @@ router.post('/coregames/did/v2/authenticate', async (request: express.Request, r
             ageBand = 'ADULT';
         }
 
-        const [accessToken, expirationDate, refreshToken] = await createTokens(account.swid);
+        const [accessToken, refreshToken] = await createTokens(account.swid);
 
         // * Decompiling shows that there are additional fields for gamespy_challenge and gamespy_token. These do not get read on Wii U aside from being cleared
 
@@ -262,7 +261,7 @@ router.post('/coregames/did/v2/authenticate', async (request: express.Request, r
 
         account.save();
 
-        const [accessToken, expirationDate, refreshToken] = await createTokens(account.swid);
+        const [accessToken, refreshToken] = await createTokens(account.swid);
 
         return response.json({
             access_token: accessToken,
@@ -478,7 +477,7 @@ router.post('/coregames/did/v2/create', async (request: express.Request, respons
         return response.status(503).json({ code: '200', name: 'SYSTEM.UNRESPONSIVE.PROFILE' });
     }
 
-    const [accessToken, expirationDate, refreshToken] = await createTokens(swid);
+    const [accessToken, refreshToken] = await createTokens(swid);
 
     // * Decompiling shows that there are additional fields for gamespy_challenge and gamespy_token. These do not get read on Wii U aside from being cleared
 
@@ -512,7 +511,7 @@ router.post('/coregames/did/v2/refresh', async (request: express.Request, respon
         return response.json({ code: '100', message: 'SECURITY.INVALID_USER' });
     }
 
-    const [accessToken, expirationDate, newRefreshToken] = await createTokens(account.swid);
+    const [accessToken, newRefreshToken] = await createTokens(account.swid);
 
     // * Decompiling shows that there are additional fields for gamespy_challenge and gamespy_token. These do not get read on Wii U aside from being cleared
 
@@ -585,11 +584,11 @@ router.post('/coregames/did/v2/check', async (request: express.Request, response
         }
     }
 
-    let birthDate = `${birthYear}-${birthMonth.padStart(2, '0')}-${birthDay.padStart(2, '0')}`;
+    const birthDate = `${birthYear}-${birthMonth.padStart(2, '0')}-${birthDay.padStart(2, '0')}`;
     console.log(`${birthDate}`);
 
     const age = getAgeFromDate(birthDate);
-    let ageBand: string;
+
     if (age < 13) {
         // * Block so we don't have to deal with child accounts and COPPA
         return response.json({ code: '1', name: 'APP.INVALID_DATE_OF_BIRTH' });
@@ -605,10 +604,6 @@ router.post('/coregames/did/v2/check', async (request: express.Request, response
                 return response.json({ code: '1', name: 'APP.INVALID_DATE_OF_BIRTH' });
             }
         }
-
-        ageBand = 'TEEN';
-    } else {
-        ageBand = 'ADULT';
     }
 
     return response.json({

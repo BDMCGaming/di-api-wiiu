@@ -36,7 +36,6 @@ router.get('/v3/umfrontier/guests/:swid/inboxes/1/messages', infinity3AccountMid
  */
 
 router.get('/v3/umfrontier/guests/:swid/inboxes/1/messages/:id', infinity3AccountMiddleware, async (request: express.Request, response: express.Response) => {
-    const userSWID = String(request.params.swid);
     const messageID = String(request.params.id);
 
     const message: HydratedServerMessageDocument | null = await ServerMessage.findOne({ message_id: messageID });
@@ -49,7 +48,7 @@ router.get('/v3/umfrontier/guests/:swid/inboxes/1/messages/:id', infinity3Accoun
         return response.status(403).send();
     }
 
-    let messageDetails = {
+    const messageDetails = {
         body: message.body,
         image: '',
     };
@@ -71,7 +70,6 @@ router.get('/v3/umfrontier/guests/:swid/inboxes/1/messages/:id', infinity3Accoun
  */
 
 router.delete('/v3/umfrontier/guests/:swid/inboxes/1/messages/:id', infinity3AccountMiddleware, async (request: express.Request, response: express.Response) => {
-    const userSWID = String(request.params.swid);
     const messageID = String(request.params.id);
 
     const message: HydratedServerMessageDocument | null = await ServerMessage.findOne({ message_id: messageID });
