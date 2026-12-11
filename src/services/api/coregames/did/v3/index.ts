@@ -609,7 +609,6 @@ router.post('/coregames/did/v3/check', async (request: express.Request, response
     }
 
     const birthDate = `${birthYear}-${birthMonth.padStart(2, '0')}-${birthDay.padStart(2, '0')}`;
-    console.log(`${birthDate}`);
 
     const age = getAgeFromDate(birthDate);
     if (age < 13) {

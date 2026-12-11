@@ -585,7 +585,6 @@ router.post('/coregames/did/v2/check', async (request: express.Request, response
     }
 
     const birthDate = `${birthYear}-${birthMonth.padStart(2, '0')}-${birthDay.padStart(2, '0')}`;
-    console.log(`${birthDate}`);
 
     const age = getAgeFromDate(birthDate);
 

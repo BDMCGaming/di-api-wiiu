@@ -161,8 +161,6 @@ router.post('/v3/leaderboards/:id', async (request: express.Request, response: e
         leaderboardEntryDocuments = await getLeaderboardEntriesByLeaderboardID(String(leaderboardID));
     }
 
-    console.log();
-
     if (!leaderboardEntryDocuments) {
         return response.json({
             name: 'Leaderboard',
