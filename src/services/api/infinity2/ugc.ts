@@ -601,16 +601,16 @@ router.delete('/v2/ugc/wiiu/private/toybox/:id', infinity2AccountMiddleware, asy
  */
 
 router.get('/v2/ugc/wiiu/public/toybox', infinity2AccountMiddleware, async (request: express.Request, response: express.Response) => {
-    const page = Number(request.query.page);
-    const pageSize = Number(request.query.page_size);
+    const page = request.query.page;
+    const pageSize = request.query.page_size;
     const sortField = request.query.sort_field;
     const sortDirection = request.query.sort_direction;
-    let versions = String(request.query.versions);
-    const types = String(request.query.types);
-    // TODO - Implement filters with the variables below
-    const genres = String(request.query.genres);
-    const characters = String(request.query.igps);
-    const abilities = String(request.query.abilities);
+    let versions = request.query.versions;
+    const types = request.query.types;
+
+    const genres = request.query.genres;
+    const characters = request.query.igps;
+    const abilities = request.query.abilities;
 
     if (!page) {
         return response.status(400).send();
@@ -628,17 +628,17 @@ router.get('/v2/ugc/wiiu/public/toybox', infinity2AccountMiddleware, async (requ
         return response.status(400).send();
     }
 
-    if (versions === 'undefined') {
+    if (!versions) {
         // * Assume that this is going down the 'Disney Infinity [1.0]' search path.
-        versions = '1';
+        versions = "1"
     }
 
     if (!types) {
         return response.status(400).send();
     }
 
-    const versionArray = versions.split(',').map((version) => Number(version));
-    const typeArray = types.split(',');
+    const versionArray = String(versions).split(',').map((version) => Number(version));
+    const typeArray = String(types).split(',');
 
     let genresArray: number[] = [];
     let characterArray: number[] = [];
@@ -662,7 +662,7 @@ router.get('/v2/ugc/wiiu/public/toybox', infinity2AccountMiddleware, async (requ
             .map((ability) => Number(ability));
     }
 
-    const [totalCount, items] = await getUGCList(page, pageSize, request.account!.swid, 'Public', versionArray, typeArray, genresArray, characterArray, abilitiesArray);
+    const [totalCount, items] = await getUGCList(Number(page), Number(pageSize), request.account!.swid, 'Public', versionArray, typeArray, genresArray, characterArray, abilitiesArray);
 
     switch (sortField) {
         case 'name':
