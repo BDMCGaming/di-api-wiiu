@@ -19,7 +19,7 @@ router.get('/v3/config/wiiu', async (request: express.Request, response: express
         url_inf_profile: `${apiUrl}/v3/profile/wiiu/`,
         url_inf_leaderboard: `${apiUrl}/v3/leaderboards/`,
         url_inf_entitlement: `${apiUrl}/v3/entitlements`,
-        domain_cg_natneg: 'openspy.net',
+        domain_cg_natneg: 'gs.wiilink.ca',
         url_cg_friends: `${apiUrl}/coregames/friends/v1/`,
         url_inf_moderation: `${apiUrl}/v3/moderation`,
         url_inf_prestige: `${apiUrl}/v3/prestige`,

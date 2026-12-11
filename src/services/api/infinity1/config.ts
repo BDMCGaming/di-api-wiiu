@@ -33,8 +33,7 @@ router.get('/v1/config/wiiu', async (request: express.Request, response: express
         url_activity_stream_icons: `${cdnUrl}/infinity1/streamicons/`,
         url_activity_stream_links: `${apiUrl}`,
         url_geoip_locale: `${apiUrl}/v1/geoip/`,
-        // * I hope they don't mind us using their NATNEG servers.
-        url_natneg_domain: 'openspy.net',
+        url_natneg_domain: 'gs.wiilink.ca',
     };
 
     response.json(responseConfig);
