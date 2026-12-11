@@ -228,7 +228,7 @@ router.post('/v3/ugc/wiiu/private/toybox', infinity3AccountMiddleware, multipart
     await session.startTransaction();
     try {
         ugc = await UGC.create({
-            version: 2,
+            version: 3,
             name: name,
             description: desc,
             _creatorID: request.account!.swid,
@@ -421,7 +421,7 @@ router.put('/v3/ugc/wiiu/private/toybox/:id', infinity3AccountMiddleware, multip
     await session.startTransaction();
     try {
         oldToybox.updateOne({
-            version: 2,
+            version: 3,
             name: name,
             description: desc,
             _creatorID: request.account!.swid,
@@ -954,7 +954,7 @@ router.post('/v3/ugc/wiiu/public/toybox', infinity3AccountMiddleware, multipartV
     await session.startTransaction();
     try {
         ugc = await UGC.create({
-            version: 2,
+            version: 3,
             name: name,
             description: desc,
             _creatorID: request.account!.swid,
