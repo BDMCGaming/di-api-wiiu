@@ -18,7 +18,6 @@ router.get('/v2/config/wiiu', async (request: express.Request, response: express
         url_inf_ugc: `${apiUrl}/v2/ugc/wiiu/`,
         url_inf_profile: `${apiUrl}/v2/profile/wiiu/`,
         url_inf_leaderboard: `${apiUrl}/v2/leaderboards/`,
-        // * I hope they don't mind us using their NATNEG still.
         domain_cg_natneg: 'gs.wiilink.ca',
         url_cg_friends: `${apiUrl}/coregames/friends/v1/`,
         url_cg_did_auth: `${apiUrl}/coregames/did/v2/`,
