@@ -4,7 +4,7 @@ import { UGC } from '@/models/ugc';
 import { getCDNFileStream, uploadCDNAsset } from '@/util';
 import { connection as databaseConnection, getFriendSwids, getUGCList, getUGCByID, getUGCListBySwid } from '@/database';
 import moment from 'moment';
-import accountMiddleware from '@/middleware/account';
+import infinity2AccountMiddleware from '@/middleware/infinity2_account';
 import multipartV2Middleware from '@/middleware/multipartv2';
 import { Readable } from 'stream';
 import { ReadStream } from 'fs';
@@ -21,7 +21,7 @@ const router: express.Router = express.Router();
  * Description: Gets all personal toyboxes from the user's collection
  */
 
-router.get('/v2/ugc/wiiu/private/toybox', accountMiddleware, async (request: express.Request, response: express.Response) => {
+router.get('/v2/ugc/wiiu/private/toybox', infinity2AccountMiddleware, async (request: express.Request, response: express.Response) => {
     const page = Number(request.query.page);
     const pageSize = Number(request.query.page_size);
     const sortField = request.query.sort_field;
@@ -85,7 +85,7 @@ router.get('/v2/ugc/wiiu/private/toybox', accountMiddleware, async (request: exp
  * Description: Uploads a toybox to the user's personal toybox collection
  */
 
-router.post('/v2/ugc/wiiu/private/toybox', accountMiddleware, multipartV2Middleware, async (request: express.Request, response: express.Response) => {
+router.post('/v2/ugc/wiiu/private/toybox', infinity2AccountMiddleware, multipartV2Middleware, async (request: express.Request, response: express.Response) => {
     const losslessToybox = request.body.losslessArgs.levels;
     const toybox = request.body.args.levels;
     const name = request.body.losslessArgs.name;
@@ -264,7 +264,7 @@ router.post('/v2/ugc/wiiu/private/toybox', accountMiddleware, multipartV2Middlew
  * Description: Modifies a toybox that belongs to the user's personal collection
  */
 
-router.put('/v2/ugc/wiiu/private/toybox/:id', accountMiddleware, multipartV2Middleware, async (request: express.Request, response: express.Response) => {
+router.put('/v2/ugc/wiiu/private/toybox/:id', infinity2AccountMiddleware, multipartV2Middleware, async (request: express.Request, response: express.Response) => {
     const id = request.params.id as string;
 
     const toybox = request.body.losslessArgs.levels;
@@ -446,7 +446,7 @@ router.put('/v2/ugc/wiiu/private/toybox/:id', accountMiddleware, multipartV2Midd
  * Description: Gets the object counts associated with a toybox
  */
 
-router.get('/v2/ugc/wiiu/private/toybox/:id/object_counts', accountMiddleware, async (request: express.Request, response: express.Response) => {
+router.get('/v2/ugc/wiiu/private/toybox/:id/object_counts', infinity2AccountMiddleware, async (request: express.Request, response: express.Response) => {
     const id = request.params.id as string;
 
     const toybox = await getUGCByID(id);
@@ -480,7 +480,7 @@ router.get('/v2/ugc/wiiu/private/toybox/:id/object_counts', accountMiddleware, a
  * Description: Gets the screenshot associated with a private toybox
  */
 
-router.get('/v2/ugc/wiiu/private/toybox/:id/screenshot', accountMiddleware, async (request: express.Request, response: express.Response) => {
+router.get('/v2/ugc/wiiu/private/toybox/:id/screenshot', infinity2AccountMiddleware, async (request: express.Request, response: express.Response) => {
     const id = request.params.id as string;
 
     const toybox = await getUGCByID(id);
@@ -526,7 +526,7 @@ router.get('/v2/ugc/wiiu/private/toybox/:id/screenshot', accountMiddleware, asyn
  * Description: Gets the toybox data for a specified ID
  */
 
-router.get('/v2/ugc/wiiu/private/toybox/:id', accountMiddleware, async (request: express.Request, response: express.Response) => {
+router.get('/v2/ugc/wiiu/private/toybox/:id', infinity2AccountMiddleware, async (request: express.Request, response: express.Response) => {
     const id = request.params.id as string;
 
     const toybox = await getUGCByID(id);
@@ -575,7 +575,7 @@ router.get('/v2/ugc/wiiu/private/toybox/:id', accountMiddleware, async (request:
  * Description: Deletes a toybox that you own
  */
 
-router.delete('/v2/ugc/wiiu/private/toybox/:id', accountMiddleware, async (request: express.Request, response: express.Response) => {
+router.delete('/v2/ugc/wiiu/private/toybox/:id', infinity2AccountMiddleware, async (request: express.Request, response: express.Response) => {
     const id = request.params.id as string;
 
     const toybox = await getUGCByID(id);
@@ -600,7 +600,7 @@ router.delete('/v2/ugc/wiiu/private/toybox/:id', accountMiddleware, async (reque
  * Description: Gets all public toyboxes with the specified filter
  */
 
-router.get('/v2/ugc/wiiu/public/toybox', accountMiddleware, async (request: express.Request, response: express.Response) => {
+router.get('/v2/ugc/wiiu/public/toybox', infinity2AccountMiddleware, async (request: express.Request, response: express.Response) => {
     const page = Number(request.query.page);
     const pageSize = Number(request.query.page_size);
     const sortField = request.query.sort_field;
@@ -687,7 +687,7 @@ router.get('/v2/ugc/wiiu/public/toybox', accountMiddleware, async (request: expr
  * Description: Gets all public toyboxes with the specified filter
  */
 
-router.get('/v2/ugc/wiiu/public/toybox/trending', accountMiddleware, async (request: express.Request, response: express.Response) => {
+router.get('/v2/ugc/wiiu/public/toybox/trending', infinity2AccountMiddleware, async (request: express.Request, response: express.Response) => {
     const page = Number(request.query.page);
     const pageSize = Number(request.query.page_size);
     const sortField = request.query.sort_field;
@@ -774,7 +774,7 @@ router.get('/v2/ugc/wiiu/public/toybox/trending', accountMiddleware, async (requ
  * Description: Uploads a toybox to the public toybox
  */
 
-router.post('/v2/ugc/wiiu/public/toybox', accountMiddleware, multipartV2Middleware, async (request: express.Request, response: express.Response) => {
+router.post('/v2/ugc/wiiu/public/toybox', infinity2AccountMiddleware, multipartV2Middleware, async (request: express.Request, response: express.Response) => {
     const losslessToybox = request.body.losslessArgs.levels;
     const toybox = request.body.args.levels;
     const name = request.body.losslessArgs.name;
@@ -952,7 +952,7 @@ router.post('/v2/ugc/wiiu/public/toybox', accountMiddleware, multipartV2Middlewa
  * Description: Gets the object counts associated with a toybox
  */
 
-router.get('/v2/ugc/wiiu/public/toybox/:id/object_counts', accountMiddleware, async (request: express.Request, response: express.Response) => {
+router.get('/v2/ugc/wiiu/public/toybox/:id/object_counts', infinity2AccountMiddleware, async (request: express.Request, response: express.Response) => {
     const id = request.params.id as string;
 
     const toybox = await getUGCByID(id);
@@ -970,7 +970,7 @@ router.get('/v2/ugc/wiiu/public/toybox/:id/object_counts', accountMiddleware, as
  * Description: Gets the screenshot associated with a public toybox
  */
 
-router.get('/v2/ugc/wiiu/public/toybox/:id/screenshot', accountMiddleware, async (request: express.Request, response: express.Response) => {
+router.get('/v2/ugc/wiiu/public/toybox/:id/screenshot', infinity2AccountMiddleware, async (request: express.Request, response: express.Response) => {
     const id = request.params.id as string;
 
     const toybox = await getUGCByID(id);
@@ -997,7 +997,7 @@ router.get('/v2/ugc/wiiu/public/toybox/:id/screenshot', accountMiddleware, async
  * Description: Gets the data for a public toybox
  */
 
-router.get('/v2/ugc/wiiu/public/toybox/:id', accountMiddleware, async (request: express.Request, response: express.Response) => {
+router.get('/v2/ugc/wiiu/public/toybox/:id', infinity2AccountMiddleware, async (request: express.Request, response: express.Response) => {
     const id = request.params.id as string;
 
     const toybox = await getUGCByID(id);
@@ -1021,7 +1021,7 @@ router.get('/v2/ugc/wiiu/public/toybox/:id', accountMiddleware, async (request: 
     toyboxStream.pipe(response);
 });
 
-router.post('/v2/ugc/wiiu/public/toybox/:id/like', accountMiddleware, async (request: express.Request, response: express.Response) => {
+router.post('/v2/ugc/wiiu/public/toybox/:id/like', infinity2AccountMiddleware, async (request: express.Request, response: express.Response) => {
     const id = request.params.id as string;
 
     const toybox = await getUGCByID(id);

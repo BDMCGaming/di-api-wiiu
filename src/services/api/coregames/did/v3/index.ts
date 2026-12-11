@@ -6,7 +6,7 @@ import { Account } from '@/models/account';
 import { HydratedAccountDocument } from '@/types/mongoose/account';
 import bcrypt from 'bcrypt';
 import { LOG_ERROR } from '@/logger';
-import accountMiddleware from '@/middleware/account';
+import infinity1AccountMiddleware from '@/middleware/infinity1_account';
 
 const countryIsoCode = new Map([
     ['AF', 'AFG'],
@@ -560,7 +560,7 @@ router.post('/coregames/did/v3/refresh', async (request: express.Request, respon
  * Description: Requests a platform account to be unlinked
  */
 
-router.post('/coregames/did/v3/unlink', accountMiddleware, async (request: express.Request, response: express.Response) => {
+router.post('/coregames/did/v3/unlink', infinity1AccountMiddleware, async (request: express.Request, response: express.Response) => {
     const assertionPlatform = request.body.assertion_platform;
     const assertionID = request.body.assertion_id;
 

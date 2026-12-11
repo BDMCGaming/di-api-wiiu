@@ -6,7 +6,7 @@ import { Account } from '@/models/account';
 import { HydratedAccountDocument } from '@/types/mongoose/account';
 import bcrypt from 'bcrypt';
 import { LOG_ERROR } from '@/logger';
-import accountMiddleware from '@/middleware/account';
+import infinity2AccountMiddleware from '@/middleware/infinity2_account';
 
 const countryIsoCode = new Map([
     ['AF', 'AFG'],
@@ -524,7 +524,7 @@ router.post('/coregames/did/v2/refresh', async (request: express.Request, respon
  * Description: Requests a platform account to be unlinked
  */
 
-router.post('/coregames/did/v2/unlink', accountMiddleware, async (request: express.Request, response: express.Response) => {
+router.post('/coregames/did/v2/unlink', infinity2AccountMiddleware, async (request: express.Request, response: express.Response) => {
     const assertionPlatform = request.body.assertion_platform;
     const assertionID = request.body.assertion_id;
 
@@ -619,7 +619,7 @@ router.post('/coregames/did/v2/check', async (request: express.Request, response
  * Description: Requests a password reset
  */
 
-router.post('/coregames/did/v2/check', async (request: express.Request, response: express.Response) => {
+router.post('/coregames/did/v2/recovery', async (request: express.Request, response: express.Response) => {
     // TODO - Implement password reset
     return response.status(200).send();
 });

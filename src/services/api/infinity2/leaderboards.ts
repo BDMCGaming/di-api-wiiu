@@ -38,8 +38,6 @@ router.post('/v2/leaderboards/:id', async (request: express.Request, response: e
         leaderboardEntryDocuments = await getLeaderboardEntriesByLeaderboardID(String(leaderboardID));
     }
 
-    console.log();
-
     if (!leaderboardEntryDocuments) {
         return response.json({
             name: 'Leaderboard',
@@ -81,7 +79,6 @@ router.post('/v2/leaderboards/:id', async (request: express.Request, response: e
         items.push(leaderboardEntry);
     }
 
-    console.log(`${items}`);
 
     items.splice(Number(limit));
 

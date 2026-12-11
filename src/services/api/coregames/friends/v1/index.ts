@@ -1,7 +1,7 @@
 import express from 'express';
 import { getAccountByAssertionID, getAccountBySWID, getFriends } from '@/database';
 import { FriendEntry, HydratedFriendEntryDocument } from '@/models/friend-entry';
-import accountMiddleware from '@/middleware/account';
+import friendsAccountMiddleware from '@/middleware/friends_account';
 
 const router: express.Router = express.Router();
 
@@ -11,7 +11,7 @@ const router: express.Router = express.Router();
  * Description: Sends the user's network friend list to the server
  */
 
-router.post('/coregames/friends/v1', accountMiddleware, async (request: express.Request, response: express.Response) => {
+router.post('/coregames/friends/v1', friendsAccountMiddleware, async (request: express.Request, response: express.Response) => {
     const friends: HydratedFriendEntryDocument[] = await getFriends(request.account!.swid);
 
     if (!friends) {
@@ -46,7 +46,7 @@ router.post('/coregames/friends/v1', accountMiddleware, async (request: express.
  * Description: Gets a user's Disney friend list
  */
 
-router.get('/coregames/friends/v1', accountMiddleware, async (request: express.Request, response: express.Response) => {
+router.get('/coregames/friends/v1', friendsAccountMiddleware, async (request: express.Request, response: express.Response) => {
     const friends: HydratedFriendEntryDocument[] = await getFriends(request.account!.swid);
 
     if (!friends) {
