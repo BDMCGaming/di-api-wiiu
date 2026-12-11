@@ -1,23 +1,25 @@
 {
-  "name": "disney-infinity-api-wiiu",
+  "name": "disney-infinity-api",
   "version": "1.0.0",
   "description": "A revival for the Disney API used by Disney Infinity on Wii U",
-  "main": "dist/server.js",
+  "main": "./dist/server.js",
   "engines": {
     "node": "^24.22.1"
   },
   "scripts": {
+    "lint": "eslint ./src",
+    "lint:fix": "eslint --fix ./src"
     "build": "npm run clean && tsc && tsc-alias && npm run download-geoip-db",
     "build-no-clean": "tsc && tsc-alias && npm run download-geoip-db",
-    "start": "node dist/server.js",
     "clean": "rimraf ./dist",
     "download-geoip-db": "node ./scripts/download-ip2location-databases.js"
+    "start": "node dist/server.js",
   },
   "repository": {
     "type": "git",
-    "url": "github.com/BDMCGaming/di-api-wiiu"
+    "url": "git+https://github.com/PretendoNetwork/disney-infinity-api.git"
   },
-  "author": "BDMCGaming",
+  "author": "Pretendo Network contributors",
   "license": "AGPL-3.0",
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1183.0",
